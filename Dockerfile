@@ -1,7 +1,7 @@
 # One file, two outputs, like frontend/Dockerfile: the `dev` stage that
 # docker-compose.yml runs, and the default `runtime` stage a release publishes
 # as ghcr.io/django-crm/bottlecrm-backend.
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.15-slim-bookworm AS base
 
 # Prevent Python from buffering stdout/stderr (useful for Docker logs)
 ENV PYTHONDONTWRITEBYTECODE=1 \
