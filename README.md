@@ -4,6 +4,14 @@ BottleCRMRu — публичный форк [BottleCRM](https://github.com/Djang
 
 Ветка `upstream` отражает официальный BottleCRM, а `extensions` включает русификацию и дополнительные возможности. Исходный проект и условия его лицензии описаны ниже.
 
+## Проверка серверных образов
+
+В Actions откройте **Build runtime images** и запустите workflow из `l10n-ru`. В поле `branch` выберите `l10n-ru` или `extensions`. В `source_sha` укажите полный 40-значный SHA коммита из истории этой ветки.
+
+По умолчанию GitHub собирает API и веб для `linux/amd64`, запускает их с временными PostgreSQL и Redis и проверяет HTTPS и права пользователя БД. Для проверки не нужны адреса или учётные данные вашего сервера.
+
+Параметр `publish` включает отправку проверенных образов в GHCR. После повторного получения обоих образов по digest и сверки их идентификаторов в итогах запуска появятся SHA исходников и две ссылки вида `ghcr.io/…@sha256:…`. Для установки используйте ссылки из одного успешного запуска. Доступность пакетов для скачивания без авторизации зависит от их видимости в GHCR.
+
 # BottleCRM: CRM for AI and People
 
 A free, open-source, self-hosted, multi-tenant CRM built with Django REST Framework, SvelteKit and Flutter.

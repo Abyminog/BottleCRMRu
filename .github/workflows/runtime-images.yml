@@ -1,0 +1,142 @@
+name: Build runtime images
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA from l10n-ru or extensions
+        type: string
+        required: true
+      branch:
+        description: Branch containing the commit
+        required: true
+        type: choice
+        options: [l10n-ru, extensions]
+      publish:
+        description: Publish verified images to GHCR
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    if: github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      checksum: ${{ steps.archive.outputs.checksum }}
+      cache_key: ${{ steps.archive.outputs.cache_key }}
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      BRANCH: ${{ inputs.branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source and export a clean tree
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BRANCH" == l10n-ru || "$BRANCH" == extensions ]]
+          [[ "$(git cat-file -t "$SOURCE_SHA")" == commit ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" "refs/remotes/origin/$BRANCH"
+          mkdir "$RUNNER_TEMP/source" "$RUNNER_TEMP/notices"
+          git archive "$SOURCE_SHA" | tar -x -C "$RUNNER_TEMP/source"
+          cp "$RUNNER_TEMP/source/LICENSE" "$RUNNER_TEMP/notices/LICENSE"
+      - name: Build both runtime stages with license and origin metadata
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/source"
+          for component in backend frontend; do
+            context=.
+            if [[ "$component" == frontend ]]; then context=frontend; fi
+            {
+              cat "$context/Dockerfile"
+              printf '\nCOPY --from=notices /LICENSE /usr/share/doc/bottlecrm/LICENSE\n'
+            } | docker build --platform linux/amd64 --target runtime --pull \
+              --build-context "notices=$RUNNER_TEMP/notices" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+              --label org.opencontainers.image.licenses=MIT \
+              -t "ghcr.io/django-crm/bottlecrm-$component:ci" -f - "$context"
+          done
+      - name: Verify the production stack with fresh PostgreSQL and Redis
+        run: |
+          cd "$RUNNER_TEMP/source"
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-stack.sh"
+      - name: Export only tested images
+        if: inputs.publish
+        id: archive
+        run: |
+          set -euo pipefail
+          docker image save -o runtime.tar ghcr.io/django-crm/bottlecrm-{backend,frontend}:ci
+          echo "checksum=$(sha256sum runtime.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "cache_key=runtime-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: inputs.publish
+        with:
+          path: runtime.tar
+          key: ${{ steps.archive.outputs.cache_key }}
+
+  publish:
+    if: inputs.publish && needs.build.result == 'success'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: restore
+        with:
+          path: runtime.tar
+          key: ${{ needs.build.outputs.cache_key }}
+          fail-on-cache-miss: true
+      - name: Check archive and both images before login
+        env:
+          EXACT_MATCH: ${{ steps.restore.outputs.cache-hit }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          [[ "$EXACT_MATCH" == true && "$CHECKSUM" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  runtime.tar\n' "$CHECKSUM" | sha256sum --check
+          docker image load -i runtime.tar
+          for component in backend frontend; do
+            image="ghcr.io/django-crm/bottlecrm-$component:ci"
+            [[ "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$image")" == linux/amd64 ]]
+            [[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" == "$SOURCE_SHA" ]]
+          done
+      - name: Push to the fork namespace and pull back by digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          for component in backend frontend; do
+            image="ghcr.io/django-crm/bottlecrm-$component:ci"
+            repo="ghcr.io/${GITHUB_REPOSITORY,,}-$component"
+            tag="$repo:sha-$SOURCE_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            expected="$(docker image inspect -f '{{.Id}}' "$image")"
+            docker tag "$image" "$tag"
+            docker push "$tag" | tee "$RUNNER_TEMP/push.log"
+            digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            docker pull --platform linux/amd64 "$repo@$digest"
+            [[ "$(docker image inspect -f '{{.Id}}' "$repo@$digest")" == "$expected" ]]
+            echo "$component=$repo@$digest" >> "$RUNNER_TEMP/images.txt"
+          done
+          {
+            echo "Source commit: $SOURCE_SHA"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/images.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
