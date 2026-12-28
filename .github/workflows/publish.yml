@@ -261,7 +261,7 @@ jobs:
       # dc37677b2e1c63e2034f94d8a5b11f265b73ba33 is pypa/gh-action-pypi-publish
       # v1.14.2. Bump both together, never the comment alone.
       - name: Publish
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
 
   # The other half of the release. PyPI carries the API; this carries the UI,
   # which is a Node server (adapter-node, 81 server load functions and 64 form
