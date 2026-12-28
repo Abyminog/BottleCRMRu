@@ -33,15 +33,32 @@ export ORG_GRADLE_PROJECT_trialChannel="$BRANCH"
 flutter build apk --release --no-pub
 apk=build/app/outputs/flutter-apk/app-release.apk
 tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
-[[ -f "$apk" && -x "$tools/apksigner" && -x "$tools/aapt" ]]
-"$tools/apksigner" verify --print-certs "$apk" > "$keydir/cert.txt"
-actual="$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' "$keydir/cert.txt")"
-[[ "$actual" == "$expected" && "$actual" =~ ^[a-f0-9]{64}$ ]]
-"$tools/aapt" dump badging "$apk" > "$keydir/badging.txt"
-grep -Fq "package: name='$app_id'" "$keydir/badging.txt"
-grep -Fq "uses-permission: name='android.permission.INTERNET'" "$keydir/badging.txt"
-if grep -q '^application-debuggable' "$keydir/badging.txt"; then exit 1; fi
-python3 "$GITHUB_WORKSPACE/.github/scripts/check-trial-apk.py" "$apk"
+fail() {
+  echo "::error::$1" >&2
+  exit 1
+}
+[[ -s "$apk" ]] || fail "Release APK not found."
+[[ -x "$tools/apksigner" && -x "$tools/aapt" ]] || fail "Missing Android verification tools."
+
+# Build Tools 37 changed the signer label. Hash the verified certificate
+# itself, using the same DER encoding as keytool -exportcert.
+"$tools/apksigner" verify --print-certs-pem "$apk" > "$keydir/cert.txt" ||
+  fail "APK signature verification failed."
+[[ "$(grep -c '^-----BEGIN CERTIFICATE-----$' "$keydir/cert.txt")" == 1 ]] ||
+  fail "Expected exactly one trial signing certificate."
+actual="$(openssl x509 -in "$keydir/cert.txt" -outform DER | sha256sum | cut -d' ' -f1)" ||
+  fail "Cannot read the verified trial signing certificate."
+[[ "$actual" =~ ^[a-f0-9]{64}$ && "$actual" == "$expected" ]] ||
+  fail "APK signing certificate does not match this build's key."
+
+"$tools/aapt" dump badging "$apk" > "$keydir/badging.txt" || fail "Cannot read APK metadata."
+grep -Fq "package: name='$app_id'" "$keydir/badging.txt" || fail "Unexpected trial application ID."
+grep -Fq "uses-permission: name='android.permission.INTERNET'" "$keydir/badging.txt" ||
+  fail "Missing INTERNET permission."
+if grep -q '^application-debuggable' "$keydir/badging.txt"; then
+  fail "The trial APK must not be debuggable."
+fi
+python3 "$GITHUB_WORKSPACE/.github/scripts/check-trial-apk.py" "$apk" || fail "APK content check failed."
 cp "$apk" "$GITHUB_WORKSPACE/trial.apk"
 checksum="$(sha256sum "$apk" | cut -d' ' -f1)"
 printf 'app_id=%s\ncertificate=%s\nchecksum=%s\n' "$app_id" "$actual" "$checksum" >> "$GITHUB_OUTPUT"
