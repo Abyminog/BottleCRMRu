@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bottle_crm/screens/auth/server_gate.dart';
 import 'package:bottle_crm/services/server_connection.dart';
 import 'package:flutter/material.dart';
@@ -25,15 +27,28 @@ void main() {
       final opened = <String>[];
       var disconnects = 0;
       var available = false;
+      final probes = <String>[];
+      var cancelled = 0;
       final server = ServerConnection(
-        client: () => MockClient((_) async => http.Response(
-              '{}',
-              available ? 200 : 503,
-              headers: {
-                'allow': 'POST, OPTIONS',
-                'content-type': 'application/json'
-              },
-            )),
+        client: () => MockClient.streaming((request, body) async {
+          probes.add(request.url.origin);
+          await body.drain<void>();
+          // Keep the cancellation future in the widget test's fake clock.
+          // The probe reads headers and cancels without waiting for the body.
+          final response = StreamController<List<int>>(
+            onCancel: () async {
+              cancelled++;
+            },
+          );
+          return http.StreamedResponse(
+            response.stream,
+            available ? 200 : 503,
+            headers: {
+              'allow': 'POST, OPTIONS',
+              'content-type': 'application/json',
+            },
+          );
+        }),
       );
       Widget gate() => ServerGate(
             connection: server,
@@ -65,6 +80,7 @@ void main() {
       expect(opened, isEmpty);
       await connect('http://one.example.com');
       expect(find.textContaining('Enter an HTTPS'), findsOneWidget);
+      expect(probes, isEmpty);
       await connect('https://one.example.com');
       expect(find.textContaining('Could not connect'), findsOneWidget);
       expect(opened, isEmpty);
@@ -80,6 +96,13 @@ void main() {
       expect(disconnects, 1);
       await connect('https://two.example.com');
       expect(opened.last, 'https://two.example.com');
+      expect(probes, [
+        'https://one.example.com', // Unavailable.
+        'https://one.example.com', // Retry.
+        'https://one.example.com', // Restore.
+        'https://two.example.com', // Switch.
+      ]);
+      expect(cancelled, probes.length);
       expect(tester.takeException(), isNull);
     });
   }
