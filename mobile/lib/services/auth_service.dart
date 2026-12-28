@@ -17,18 +17,32 @@ import 'token_storage.dart';
 /// Handles Google Sign-In using ID token flow (same as old app),
 /// token storage, and authentication state management.
 class AuthService {
-  static final AuthService _instance = AuthService._internal();
-  factory AuthService() => _instance;
+  static AuthService? _instance;
+  factory AuthService() => _instance ??= AuthService._internal();
   AuthService._internal();
 
   // Initialize GoogleSignIn instance (singleton in v7.1.1)
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   final ApiService _apiService = ApiService();
 
-  /// The two JWTs are the only things that do not live in shared preferences.
-  /// See `token_storage.dart` for why, and for the migration that empties the
-  /// old location on upgrade.
-  final TokenStorage _tokenStorage = TokenStorage();
+  /// Scope credentials to the verified origin, including late refresh writes.
+  final TokenStorage _tokenStorage = TokenStorage(origin: ApiConfig.baseUrl);
+
+  /// Drop references as well as closing the old transport. A late retry keeps
+  /// its old service and cannot borrow the new server's client or credentials.
+  static void disconnect() {
+    final active = _instance;
+    _instance = null;
+    active?._accessToken = null;
+    active?._refreshToken = null;
+    active?._currentUser = null;
+    active?._organizations = null;
+    active?._selectedOrganization = null;
+    active?._deactivated = null;
+    DeviceRegistration.instance.disconnect();
+    ApiService.disconnect();
+    ApiConfig.useServer(null);
+  }
 
   // Storage keys
   static const String _userKey = 'user_data';
@@ -62,19 +76,14 @@ class AuthService {
   Future<void> initialize() async {
     debugPrint('AuthService: Initializing...');
 
-    // Initialize Google Sign-In (required in v7.1.1).
-    // serverClientId is the Web OAuth client (client_type: 3 in google-services.json)
-    //. This is the audience the Django backend's GOOGLE_CLIENT_ID verifies against,
-    // and it's what makes Android return a usable ID token. It lives in
-    // ApiConfig so a self-hoster can point a build at their own Google project
-    // with --dart-define instead of editing this file.
-    try {
-      await _googleSignIn.initialize(
-        serverClientId: ApiConfig.googleServerClientId,
-      );
-      debugPrint('AuthService: Google Sign-In initialized successfully');
-    } catch (e) {
-      debugPrint('AuthService: Google Sign-In initialization failed: $e');
+    if (ApiConfig.googleServerClientId.isNotEmpty) {
+      try {
+        await _googleSignIn.initialize(
+          serverClientId: ApiConfig.googleServerClientId,
+        );
+      } catch (_) {
+        debugPrint('Google Sign-In unavailable.');
+      }
     }
 
     await _loadFromStorage();
@@ -391,6 +400,7 @@ class AuthService {
         'refresh': _refreshToken,
       }, requiresAuth: false);
 
+      if (!identical(_instance, this)) return false;
       if (!response.success || response.data == null) {
         debugPrint('AuthService: Token refresh failed: ${response.message}');
         return false;
@@ -641,7 +651,9 @@ class AuthService {
     try {
       final prefs = await SharedPreferences.getInstance();
 
+      if (!identical(_instance, this)) return;
       await _tokenStorage.write(access: _accessToken, refresh: _refreshToken);
+      if (!identical(_instance, this)) return;
 
       if (_currentUser != null) {
         await prefs.setString(
@@ -669,6 +681,7 @@ class AuthService {
 
   /// Save selected organization
   Future<void> _saveSelectedOrganization() async {
+    if (!identical(_instance, this)) return;
     if (_selectedOrganization != null) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(

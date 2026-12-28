@@ -5,6 +5,7 @@ import 'package:jwt_decoder/jwt_decoder.dart';
 import '../config/api_config.dart';
 import '../core/app_info.dart';
 import 'api_contract.dart';
+import 'server_connection.dart';
 
 /// Callback invoked when the access token has aged out (or, as a fallback, when
 /// a request comes back 401). Should hit the refresh endpoint and update the
@@ -36,14 +37,25 @@ class ApiResponse<T> {
 /// Handles authentication headers, organization context,
 /// and provides typed request methods.
 class ApiService {
-  static final ApiService _instance = ApiService._internal();
-  factory ApiService() => _instance;
+  static ApiService? _instance;
+  factory ApiService() => _instance ??= ApiService._internal();
   ApiService._internal();
 
-  http.Client _client = http.Client();
+  http.Client _client = ServerClient(ApiConfig.baseUrl, http.Client());
+  bool _closed = false;
 
-  /// Swap the HTTP client. Tests only: the app shares one client for the
-  /// process lifetime, and `ApiService` is a singleton.
+  static void disconnect() {
+    final active = _instance;
+    _instance = null;
+    if (active == null) return;
+    active._closed = true;
+    active._client.close();
+    active.clearAuth();
+    active.setRefreshCallback(null);
+    active.setModuleOffCallback(null);
+  }
+
+  /// Swap the shared client for tests.
   @visibleForTesting
   void setClientForTesting(http.Client client) {
     _client = client;
@@ -157,6 +169,7 @@ class ApiService {
     required Future<http.Response> Function(Map<String, String> headers) send,
     Duration? timeout,
   }) async {
+    if (_closed) throw http.ClientException('Server disconnected.');
     final deadline = timeout ?? ApiConfig.connectTimeout;
     // Refresh BEFORE sending, not after a rejection.
     //
@@ -190,6 +203,7 @@ class ApiService {
         ).timeout(deadline);
       }
     }
+    if (_closed) throw http.ClientException('Server disconnected.');
     _notifyIfModuleOff(response);
     return response;
   }

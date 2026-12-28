@@ -280,7 +280,7 @@ void main() {
 
   group('a custom record file', () {
     const recordUrl =
-        'http://localhost:8000/api/objects/property/records/'
+        'https://crm.example.com/api/objects/property/records/'
         '3f2b8c1e-5a4d-4e8b-9c3a-1d2e3f4a5b6c/attachments/';
 
     test('uploads as the field "file"', () async {
