@@ -102,6 +102,15 @@ jobs:
           channel: stable
           flutter-version: '3.50.0'
           cache: false
+      - name: Select JDK 21 for Flutter and Android Lint
+        run: |
+          set -euo pipefail
+          # The release lint parser calls List.removeLast(), added in Java 21.
+          jdk="${JAVA_HOME_21_X64:?JDK 21 is required for Android Lint}"
+          "$jdk/bin/java" -version
+          flutter config --jdk-dir="$jdk"
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
       - name: Build, sign and verify the trial APK
         id: trial
         run: |
