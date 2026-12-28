@@ -24,15 +24,15 @@ Flutter client for the BottleCRM API: Riverpod 3 (hand-written `AsyncNotifier` a
 
 ```bash
 flutter pub get
-flutter run --dart-define=API_BASE_URL=http://<host>:8000    # debug allows http
+flutter run
 flutter test
 flutter test test/unit/attachment_upload_test.dart           # one file
 flutter analyze --no-fatal-infos
 dart format .
-flutter build appbundle --release --dart-define=API_BASE_URL=https://crm.example.com
+flutter build appbundle --release
 ```
 
-**No CI runs any of these.** `../.github/workflows/` covers the backend, frontend and docs only, so local `flutter analyze` and `flutter test` are the whole gate. Run both before calling a change done.
+The fork runs Flutter analysis and tests on pull requests into `l10n-ru` and `extensions`.
 
 ## Tests
 
@@ -42,10 +42,10 @@ flutter build appbundle --release --dart-define=API_BASE_URL=https://crm.example
 
 ## Gotchas
 
-- **The API base URL is compile-time** (`--dart-define=API_BASE_URL`), on purpose: a runtime setting would let anything that can write app storage redirect every JWT. A release build throws unless it is `https://`. Without the define, debug builds use `http://localhost:8000`; on an Android emulator pass `http://10.0.2.2:8000` or run `adb reverse tcp:8000 tcp:8000`. `GOOGLE_SERVER_CLIENT_ID` overrides the same way.
+- **The server is chosen before sign-in.** Keep the HTTPS probe anonymous and before session restore. Bind clients and token storage to the chosen origin. Changing servers requires a fresh session.
 - **Keep `cupertino_icons`.** Nothing names `CupertinoIcons`, but `SwitchListTile.adaptive` needs the font and the build fails without it.
 - **Do not set `android.builtInKotlin=true`.** AGP 8.x hardcodes built-in Kotlin to 2.0.0, a downgrade from our 2.4.10 and below Flutter's 2.2.20 floor. The Kotlin Gradle Plugin warning from `file_picker` is hidden by Flutter until AGP 9, not fixed.
 - **`file_picker` and `flutter_secure_storage` upgrade together**: file_picker below 12 pins `win32 ^5`, and flutter_secure_storage 11 needs `win32 ^6`.
 - **`PlatformFile` is abstract since file_picker 12.** Size via `length()` (null means unmeasurable, which the attachment paths refuse), bytes via `readAsBytes()`, pick with `pickFile()`; `saveFile()` returns `Uri?`.
 - **`flutter pub upgrade` is not monotonic.** A patch release can tighten a constraint and move another package backwards, so read the `pubspec.lock` diff after upgrading.
-- Crashlytics starts on Android only and collects nothing in debug (`lib/main.dart`).
+- Crashlytics requires an explicitly configured Android Firebase build (`lib/main.dart`).

@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
+import 'server_gate.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
 
@@ -135,8 +137,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           const Spacer(flex: 3),
                           _buildHeader(),
                           const Spacer(flex: 4),
-                          _buildGoogleButton(),
+                          Text(
+                            ApiConfig.baseUrl,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.body,
+                          ),
+                          TextButton(
+                            onPressed: _isLoading ? null : ServerGate.changeServer(context),
+                            child: const Text('Change server'),
+                          ),
                           const SizedBox(height: 12),
+                          if (ApiConfig.googleServerClientId.isNotEmpty) ...[
+                            _buildGoogleButton(),
+                            const SizedBox(height: 12),
+                          ],
                           _buildMagicLinkButton(),
                           const Spacer(flex: 2),
                           _buildFooter(),
