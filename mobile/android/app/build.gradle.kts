@@ -37,8 +37,12 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "io.bottlecrm"
+        applicationId = when (providers.gradleProperty("trialChannel").orNull) {
+            null -> "io.bottlecrm"
+            "l10n-ru" -> "io.bottlecrm.ru.trial"
+            "extensions" -> "io.bottlecrm.extensions.trial"
+            else -> error("Unknown trial channel")
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 28  // Android 9 (API 28)
