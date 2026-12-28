@@ -724,11 +724,11 @@ wheels = [
 
 [[package]]
 name = "disposable-email-domains"
-version = "0.0.304"
+version = "0.0.306"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/eb/09/d13cdbdae2da0f6b3ad9d10c356728779326cfabf75c61a38cc73a33721a/disposable_email_domains-0.0.304.tar.gz", hash = "sha256:b69d5e4b39a0fb968cdc36dd033914b6bbee571cdbb6be7603066aef9192ddd8", size = 141830, upload-time = "2026-12-15T19:34:09.148Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/8c/ee7fcbca710f272d002ca343678afab08313c159b2518dd62470a2485420/disposable_email_domains-0.0.306.tar.gz", hash = "sha256:1e6d9dc7eb29b5c48517f9024f4b4d5dac0c7b7d05716339a6d051ef96472b50", size = 150919, upload-time = "2026-12-24T13:49:49.766Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/76/f2/980ab001d7d7ec4431fc10a04e8790fdcc96c9bdcc5080175ae824065a4a/disposable_email_domains-0.0.304-py3-none-any.whl", hash = "sha256:28bc4dd08cbd3fd00651e7b1ed756351189b236254e1d15789e349adf309f672", size = 72808, upload-time = "2026-12-15T19:34:07.699Z" },
+    { url = "https://files.pythonhosted.org/packages/09/24/959ed1403aabef7cb58528a315b64d807c1c08e8bd81b0a1a09d5d23ace7/disposable_email_domains-0.0.306-py3-none-any.whl", hash = "sha256:505af08bf0afee8edc88ab89373ba2869ab780c3a5472ce8f3b1963e9a7f6e0c", size = 77396, upload-time = "2026-12-24T13:49:48.056Z" },
 ]
 
 [[package]]
