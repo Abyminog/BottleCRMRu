@@ -1,3 +1,9 @@
+# BottleCRMRu
+
+BottleCRMRu — публичный форк [BottleCRM](https://github.com/Django-CRM/Django-CRM) для русификации веб-интерфейса и Android-клиента. Подготовка русификации ведётся в ветке `l10n-ru`. Готовый русифицированный выпуск пока не опубликован.
+
+Ветка `upstream` отражает официальный BottleCRM, а `extensions` включает русификацию и дополнительные возможности. Исходный проект и условия его лицензии описаны ниже.
+
 # BottleCRM: CRM for AI and People
 
 A free, open-source, self-hosted, multi-tenant CRM built with Django REST Framework, SvelteKit and Flutter.
