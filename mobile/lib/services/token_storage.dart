@@ -18,10 +18,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// in `SharedPreferences`: they are display data the UI already shows on
 /// screen, and moving them would buy nothing while making every read slower.
 class TokenStorage {
-  TokenStorage({FlutterSecureStorage? storage})
+  TokenStorage({FlutterSecureStorage? storage, this.origin})
     : _storage = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _storage;
+  final String? origin;
+
+  String _key(String name) => origin == null ? name : '$origin|$name';
+
+  /// Unlike a normal logout, failure here must prevent switching servers.
+  static Future<void> clearForSwitch(String? previous, String next) async {
+    for (final origin in <String?>{null, previous, next}) {
+      final tokens = TokenStorage(origin: origin);
+      for (final name in [accessTokenKey, refreshTokenKey]) {
+        await tokens._storage.delete(key: tokens._key(name));
+      }
+    }
+  }
 
   static const String accessTokenKey = 'jwt_token';
   static const String refreshTokenKey = 'refresh_token';
@@ -29,7 +42,8 @@ class TokenStorage {
   /// Reads both tokens, migrating them out of `SharedPreferences` first if a
   /// previous build left them there.
   Future<({String? access, String? refresh})> read() async {
-    await _migrateLegacyTokens();
+    // Legacy tokens have no trustworthy origin and cannot be reused.
+    if (origin == null) await _migrateLegacyTokens();
     return (
       access: await _read(accessTokenKey),
       refresh: await _read(refreshTokenKey),
@@ -100,7 +114,7 @@ class TokenStorage {
   /// user on the sign-in screen instead of a crash.
   Future<String?> _read(String key) async {
     try {
-      return await _storage.read(key: key);
+      return await _storage.read(key: _key(key));
     } catch (e) {
       debugPrint('TokenStorage: read failed for $key: $e');
       return null;
@@ -110,9 +124,9 @@ class TokenStorage {
   Future<void> _write(String key, String? value) async {
     try {
       if (value == null) {
-        await _storage.delete(key: key);
+        await _storage.delete(key: _key(key));
       } else {
-        await _storage.write(key: key, value: value);
+        await _storage.write(key: _key(key), value: value);
       }
     } catch (e) {
       debugPrint('TokenStorage: write failed for $key: $e');

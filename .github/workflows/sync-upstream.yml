@@ -1,0 +1,80 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru'
+    name: Fast-forward upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Fetch and compare the public branch tips
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          mirror_dir="$RUNNER_TEMP/bottlecrm-mirror"
+          git init --bare --quiet "$mirror_dir"
+          cd "$mirror_dir"
+          git remote add official https://github.com/Django-CRM/Django-CRM.git
+          git remote add fork "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          git fetch --no-tags official '+HEAD:refs/remotes/official/default'
+          git fetch --no-tags fork '+refs/heads/upstream:refs/remotes/fork/upstream'
+          official_sha="$(git rev-parse --verify 'refs/remotes/official/default^{commit}')"
+          fork_sha="$(git rev-parse --verify 'refs/remotes/fork/upstream^{commit}')"
+          if ! git merge-base --is-ancestor "$fork_sha" "$official_sha"; then
+            echo "::error::The upstream branch has diverged from the official default branch."
+            exit 1
+          fi
+
+          printf 'official_sha=%s\n' "$official_sha" >> "$GITHUB_OUTPUT"
+          if [[ "$fork_sha" == "$official_sha" ]]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo "Upstream is current at $official_sha."
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            echo "Upstream can advance from $fork_sha to $official_sha."
+          fi
+
+      - name: Advance the mirror
+        if: steps.compare.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OFFICIAL_SHA: ${{ steps.compare.outputs.official_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$OFFICIAL_SHA" =~ ^[0-9a-f]{40}$ ]]
+          cd "$RUNNER_TEMP/bottlecrm-mirror"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --no-follow-tags fork "$OFFICIAL_SHA:refs/heads/upstream"
+
+      - name: Verify the public branch
+        shell: bash
+        env:
+          OFFICIAL_SHA: ${{ steps.compare.outputs.official_sha }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bottlecrm-mirror"
+          actual="$(git ls-remote --exit-code fork refs/heads/upstream)"
+          expected="$(printf '%s\trefs/heads/upstream' "$OFFICIAL_SHA")"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::The public upstream branch does not match the fetched official SHA."
+            exit 1
+          fi
+          echo "Verified upstream at $OFFICIAL_SHA."
