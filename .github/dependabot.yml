@@ -5,21 +5,25 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: npm
     directory: /frontend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: pub
     directory: /mobile
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: gradle
     directory: /mobile/android
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: docker
     directories:
@@ -27,6 +31,7 @@ updates:
       - /frontend
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: docker-compose
     directories:
@@ -34,8 +39,29 @@ updates:
       - /docker/production
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    allow:
+      - dependency-name: actions/cache/restore
+      - dependency-name: actions/cache/save
+      - dependency-name: actions/checkout
+      - dependency-name: actions/create-github-app-token
+      - dependency-name: actions/setup-node
+      - dependency-name: actions/upload-artifact
+      - dependency-name: astral-sh/setup-uv
+      - dependency-name: pnpm/action-setup
+      - dependency-name: subosito/flutter-action
+    exclude-paths:
+      - .github/workflows/claim-issue.yml
+      - .github/workflows/codeql-analysis.yml
+      - .github/workflows/dependency-scope.yml
+      - .github/workflows/publish.yml
+      - .github/workflows/sync-upstream.yml
+      - .github/workflows/tag-release.yml
+      - .github/workflows/tests.yml
+      - action.yaml
+      - action.yml

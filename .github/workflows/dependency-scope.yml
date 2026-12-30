@@ -1,0 +1,31 @@
+name: Проверка состава обновления
+
+on:
+  pull_request_target:
+    branches: [l10n-ru, extensions]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  dependency-scope:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Сверить изменения с правилами целевой ветки
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BRANCH: ${{ github.event.pull_request.base.ref }}
+          HEAD_OID: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          [[ "$NUMBER" =~ ^[0-9]+$ && "$BASE" =~ ^[0-9a-f]{40}$ && "$HEAD_OID" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$BRANCH" == l10n-ru || "$BRANCH" == extensions ]]
+          git init -q --bare data.git
+          cd data.git
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch -q --no-tags --filter=blob:none origin "refs/heads/$BRANCH:refs/heads/base" "refs/pull/$NUMBER/head:refs/heads/proposal"
+          [[ "$(git rev-parse refs/heads/base)" == "$BASE" && "$(git rev-parse refs/heads/proposal)" == "$HEAD_OID" ]]
+          git show "$BASE:.github/scripts/dependency-scope.py" | python3 -I - "$BRANCH" "$BASE" "$HEAD_OID"
