@@ -10,6 +10,7 @@
  * Django endpoint: POST /api/auth/google/callback/
  */
 
+import { closedAccess } from '#lib/server/closed-access.js';
 import axios from 'axios';
 import { redirect, type Actions, type Cookies } from '@sveltejs/kit';
 import * as env from '$app/env/private';
@@ -52,6 +53,10 @@ function getCookieOptions(maxAge: number): object {
 }
 
 export const load: PageServerLoad = async ({ url, cookies, locals, getClientAddress, request }) => {
+  if (closedAccess()) {
+    if (locals.user) redirect(303, '/');
+    return { closed: true, google_url: null };
+  }
   const code = url.searchParams.get('code');
   const returnedState = url.searchParams.get('state');
   const error = url.searchParams.get('error');
@@ -222,8 +227,35 @@ async function generateOAuthUrl(cookies: Cookies): Promise<{ google_url: string 
 }
 
 export const actions: Actions = {
-  default: async ({ request, getClientAddress }) => {
+  default: async ({ request, getClientAddress, cookies }) => {
     const formData = await request.formData();
+    if (closedAccess()) {
+      const login = String(formData.get('login') ?? '').trim();
+      const password = String(formData.get('password') ?? '');
+      const changing = formData.has('new_password');
+      const newPassword = String(formData.get('new_password') ?? '');
+      if (changing && (!newPassword || newPassword !== formData.get('confirm'))) {
+        return { login, changing, error: 'Enter the same new password twice.' };
+      }
+      try {
+        const response = await axios.post(
+          `${publicEnv.PUBLIC_DJANGO_API_URL}/api/auth/local/`,
+          { login, password, ...(changing ? { new_password: newPassword } : {}) },
+          { headers: relayHeaders({ getClientAddress, request }), timeout: 10000, maxRedirects: 0 }
+        );
+        if (response.status === 202) return { changing: true, login };
+        const { access_token, refresh_token } = response.data;
+        if (!access_token || !refresh_token) return { error: 'Sign-in unavailable.' };
+        cookies.delete('org', { path: '/' });
+        cookies.set('jwt_access', access_token, getCookieOptions(3600));
+        cookies.set('jwt_refresh', refresh_token, getCookieOptions(14 * 86400));
+      } catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : null;
+        return { login, changing, error: status === 429 ? 'Too many attempts. Try later.' :
+          status === 400 ? 'Choose a different, stronger password.' : 'Sign-in failed. Check your credentials.' };
+      }
+      redirect(303, '/');
+    }
     const email = String(formData.get('email') ?? '').trim();
 
     if (!email) {

@@ -30,6 +30,10 @@ class ApiConfig {
   /// Google Sign-In with ID token (same as old app)
   static String get googleLogin => '$apiBaseUrl/auth/google/';
 
+  static String get accessMode => '$apiBaseUrl/auth/mode/';
+  static String get localLogin => '$apiBaseUrl/auth/local/';
+  static String resetPassword(String userId) => '${orgUser(userId)}password/';
+
   /// Request a passwordless sign-in code (OTP) by email
   static String get magicLinkRequest => '$apiBaseUrl/auth/magic-link/request/';
 

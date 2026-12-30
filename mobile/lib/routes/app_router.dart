@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/models/deal.dart' show Deal;
+import '../config/api_config.dart';
+import '../providers/access_mode.dart';
 import '../providers/auth_provider.dart';
 import '../providers/duplicates_provider.dart';
 import '../widgets/common/module_gate.dart';
@@ -158,11 +160,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final authState = ref.read(authProvider);
       final isAuthenticated = authState.isAuthenticated;
       final needsOrgSelection = authState.needsOrgSelection;
       final currentPath = state.matchedLocation;
+
+      // A deep link must not expose a disabled sign-in or registration form.
+      if (currentPath == AppRoutes.magicLinkEmail ||
+          currentPath == AppRoutes.magicLinkCode ||
+          currentPath == AppRoutes.orgCreate ||
+          currentPath == AppRoutes.accountDeactivated) {
+        final mode = accessModeProvider(ApiConfig.baseUrl);
+        final closed = await ref.read(mode.future).catchError((Object _) => true);
+        if (closed) {
+          return isAuthenticated ? AppRoutes.dashboard : AppRoutes.login;
+        }
+      }
 
       // Allow public routes
       if (_publicRoutes.contains(currentPath)) {

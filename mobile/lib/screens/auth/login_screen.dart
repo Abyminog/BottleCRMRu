@@ -4,15 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import 'server_gate.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/access_mode.dart';
 import '../../routes/app_router.dart';
 
 /// Login Screen
 ///
-/// Two passwordless paths: Google Sign-In or magic-link OTP code.
+/// The selected server decides which sign-in controls are available.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -23,6 +25,11 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen>
     with SingleTickerProviderStateMixin {
   bool _isLoading = false;
+  final _login = TextEditingController();
+  final _password = TextEditingController();
+  final _replacement = TextEditingController();
+  bool _changing = false;
+  String? _error;
 
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
@@ -55,6 +62,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   void dispose() {
+    _login.dispose();
+    _password.dispose();
+    _replacement.dispose();
     _animController.dispose();
     for (final r in _linkRecognizers) {
       r.dispose();
@@ -82,6 +92,92 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     _linkRecognizers.add(r);
     return r;
   }
+
+  Future<void> _localSignIn() async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final ok = await ref
+          .read(authProvider.notifier)
+          .localLogin(
+            _login.text.trim(),
+            _password.text,
+            _changing ? _replacement.text : null,
+          );
+      if (!mounted) return;
+      if (ok) {
+        _password.clear();
+        _replacement.clear();
+        context.go(AppRoutes.dashboard);
+      } else {
+        setState(() => _changing = true);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = _changing
+              ? 'Check your temporary password and choose a stronger new password.'
+              : 'Sign-in failed. Check your credentials or try again later.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Widget _localForm() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TextField(
+        controller: _login,
+        enabled: !_isLoading && !_changing,
+        autocorrect: false,
+        decoration: const InputDecoration(labelText: 'Login'),
+      ),
+      TextField(
+        controller: _password,
+        enabled: !_isLoading,
+        obscureText: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(
+          labelText: _changing ? 'Temporary password' : 'Password',
+        ),
+      ),
+      if (_changing)
+        TextField(
+          controller: _replacement,
+          enabled: !_isLoading,
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(labelText: 'New password'),
+        ),
+      if (_error != null) Text(_error!),
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: _isLoading ? null : _localSignIn,
+        child: Text(_changing ? 'Save and sign in' : 'Sign in'),
+      ),
+      if (_changing)
+        TextButton(
+          onPressed: _isLoading
+              ? null
+              : () {
+                  _password.clear();
+                  _replacement.clear();
+                  setState(() {
+                    _changing = false;
+                    _error = null;
+                  });
+                },
+          child: const Text('Back to sign in'),
+        ),
+    ],
+  );
 
   Future<void> _handleGoogleSignIn() async {
     setState(() => _isLoading = true);
@@ -143,15 +239,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             style: AppTypography.body,
                           ),
                           TextButton(
-                            onPressed: _isLoading ? null : ServerGate.changeServer(context),
+                            onPressed: _isLoading
+                                ? null
+                                : ServerGate.changeServer(context),
                             child: const Text('Change server'),
                           ),
                           const SizedBox(height: 12),
-                          if (ApiConfig.googleServerClientId.isNotEmpty) ...[
-                            _buildGoogleButton(),
-                            const SizedBox(height: 12),
-                          ],
-                          _buildMagicLinkButton(),
+                          ref
+                              .watch(accessModeProvider(ApiConfig.baseUrl))
+                              .when(
+                                loading: () => const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                                error: (_, _) => TextButton(
+                                  onPressed: () => ref.invalidate(
+                                    accessModeProvider(ApiConfig.baseUrl),
+                                  ),
+                                  child: const Text('Retry sign-in options'),
+                                ),
+                                data: (closed) => closed
+                                    ? _localForm()
+                                    : Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (ApiConfig
+                                              .googleServerClientId
+                                              .isNotEmpty) ...[
+                                            _buildGoogleButton(),
+                                            const SizedBox(height: 12),
+                                          ],
+                                          _buildMagicLinkButton(),
+                                        ],
+                                      ),
+                              ),
                           const Spacer(flex: 2),
                           _buildFooter(),
                           const SizedBox(height: 8),

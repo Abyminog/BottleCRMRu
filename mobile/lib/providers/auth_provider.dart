@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/auth_response.dart';
@@ -191,6 +192,20 @@ class AuthNotifier extends Notifier<AuthState> {
       _dropSessionCaches();
     }
     return failure;
+  }
+
+  Future<bool> localLogin(
+    String login,
+    String password,
+    String? replacement,
+  ) async {
+    final signedIn = await _authService.localLogin(
+      login,
+      password,
+      replacement,
+    );
+    if (signedIn) _takeSession();
+    return signedIn;
   }
 
   void _takeSession() {
