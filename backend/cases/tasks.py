@@ -32,6 +32,7 @@ from cases.notifications import (
 from cases.workflow import TERMINAL_STATUSES
 from common.alerts import members, one_line
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Activity, Comment, Org, Profile
 from common.modules import module_is_available, module_on_since
 from common.push import push_configured
@@ -69,7 +70,7 @@ ESCALATION_COOLDOWN_MINUTES = 60
 ESCALATION_WINDOW = timedelta(days=1)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_to_assigned_user(recipients, case_id, org_id):
     """Send Mail To Users When they are assigned to a case"""
     set_rls_context(org_id)
@@ -97,7 +98,7 @@ def send_email_to_assigned_user(recipients, case_id, org_id):
             msg.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_overdue_email(recipients, case_id, org_id, breach_type):
     """Email each of `recipients` (profile ids) that a ticket missed a deadline."""
     set_rls_context(org_id)
@@ -395,7 +396,7 @@ def _select_primary_contact(case: Case):
     )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_csat_survey(case_id, org_id):
     """Send a CSAT survey for a freshly-closed case.
 
@@ -724,7 +725,7 @@ def _author_name(comment, org_name):
     return f"{org_name} support"
 
 
-@shared_task
+@shared_task(base=MailTask)
 def notify_portal_contacts(
     case_id, org_id, kind, actor_contact_id=None, comment_id=None
 ):
@@ -853,7 +854,7 @@ def notify_portal_contacts(
     return sent
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_ticket_acknowledgment(email_message_id, org_id):
     """Tell whoever sent the email `email_message_id` which ticket it opened.
 

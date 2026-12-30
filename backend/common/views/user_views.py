@@ -649,6 +649,7 @@ class UserStatusView(APIView):
             )
         },
     )
+    @transaction.atomic
     def post(self, request, pk, format=None):
         if not may_configure(self.request.profile):
             return Response(
@@ -687,6 +688,14 @@ class UserStatusView(APIView):
                             "errors": "The organization must keep at least one active admin.",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if settings.CLOSED_ACCESS:
+                    from django.db.models import F
+
+                    from common.models import LocalAccount
+
+                    LocalAccount.objects.filter(user_id=profile.user_id).update(
+                        session_version=F("session_version") + 1
                     )
                 profile.is_active = False
             else:

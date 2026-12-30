@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import (
     MagicLinkToken,
     Notification,
@@ -61,7 +62,7 @@ def clear_rls_context():
         cursor.execute("SELECT set_config('app.current_org', '', false)")
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_welcome_email(user_id):
     """Send welcome email to newly created users."""
     user_obj = User.objects.filter(id=user_id).first()
@@ -92,7 +93,7 @@ def send_welcome_email(user_id):
         logger.exception("Failed to send welcome email for user %s", user_id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_magic_link_email(token_id, raw_code=None):
     """Send a magic-link or OTP-code email for passwordless authentication.
 
@@ -148,7 +149,7 @@ def send_magic_link_email(token_id, raw_code=None):
         logger.exception("Failed to send email for magic link token %s", token_id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_portal_login_email(token_id, raw_code):
     """Deliver a customer portal sign-in code.
 
@@ -211,7 +212,7 @@ def send_portal_login_email(token_id, raw_code):
     return str(token_obj.id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_user_status(
     user_id,
     status_changed_user="",
@@ -253,7 +254,7 @@ def send_email_user_status(
             msg.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_user_delete(
     user_email,
     deleted_by="",
@@ -455,7 +456,7 @@ def purge_deleted_accounts():
     return purge_due()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_account_deletion_email(to, subject, paragraphs, button=None):
     """One email about a deleted account. ``button`` is ``[label, path]``."""
     label, path = button or (None, None)
@@ -509,7 +510,7 @@ def flush_expired_refresh_tokens():
     return count
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_daily_emails():
     from common.daily_email import send_due
 

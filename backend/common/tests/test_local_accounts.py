@@ -72,7 +72,17 @@ class TestLocalAccounts:
         with pytest.raises(CommandError):
             bootstrap(recover=True)
 
-    def test_manual_creation(self, admin_client, user_client, org_a, org_b):
+    def test_manual_creation(self, admin_profile, user_profile, org_a, org_b):
+        from common.testing import _make_authenticated_client
+
+        for profile in (admin_profile, user_profile):
+            LocalAccount.objects.create(
+                user=profile.user, login=profile.role, must_change_password=False
+            )
+        admin_client = _make_authenticated_client(
+            admin_profile.user, org_a, admin_profile
+        )
+        user_client = _make_authenticated_client(user_profile.user, org_a, user_profile)
         data = {
             "login": "Example",
             "password": "Temp-849-example-Z",

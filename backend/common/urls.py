@@ -1,5 +1,6 @@
 from django.urls import path
 
+from common.closed_access import AccessMode, LocalLogin, ResetLocalPassword
 from common.views.account_deletion_views import (
     AccountDeletionView,
     AccountRestoreView,
@@ -92,6 +93,9 @@ app_name = "api_common"
 
 
 urlpatterns = [
+    path("auth/mode/", AccessMode.as_view()),
+    path("auth/local/", LocalLogin.as_view()),
+    path("user/<uuid:pk>/password/", ResetLocalPassword.as_view()),
     path("dashboard/", ApiHomeView.as_view()),
     path("dashboard/today/", ApiTodayView.as_view()),
     # JWT Authentication endpoints for SvelteKit integration
