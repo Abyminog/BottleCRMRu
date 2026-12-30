@@ -150,6 +150,10 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                 {"error": True, "errors": "Permission Denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if settings.CLOSED_ACCESS:
+            from common.local_accounts import provision_employee
+
+            return provision_employee(request.profile.org, request.data)
         params = request.data
         if params:
             user_serializer = CreateUserSerializer(data=params, org=request.profile.org)

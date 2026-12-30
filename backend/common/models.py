@@ -80,6 +80,20 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.email
 
 
+class LocalAccount(models.Model):
+    """Only explicitly provisioned users can sign in to a closed installation."""
+
+    user = models.OneToOneField(User, primary_key=True, on_delete=models.CASCADE)
+    login = models.CharField(max_length=64)
+    must_change_password = models.BooleanField(default=True)
+    session_version = models.PositiveBigIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(Lower("login"), name="unique_local_login")
+        ]
+
+
 class Address(BaseModel):
     address_line = models.CharField(
         _("Address"), max_length=255, blank=True, default=""

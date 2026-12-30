@@ -95,6 +95,8 @@ INSTALLED_APPS = [
     # "teams",  # Merged into common app
 ]
 
+CLOSED_ACCESS = os.environ.get("CLOSED_ACCESS", "false").strip().lower() in ("true", "1")
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
