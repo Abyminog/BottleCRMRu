@@ -60,7 +60,6 @@ updates:
       - .github/workflows/codeql-analysis.yml
       - .github/workflows/dependency-scope.yml
       - .github/workflows/publish.yml
-      - .github/workflows/sync-upstream.yml
       - .github/workflows/tag-release.yml
       - .github/workflows/tests.yml
       - action.yaml
