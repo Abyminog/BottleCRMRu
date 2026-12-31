@@ -20,6 +20,10 @@ class Hold(Exception):
     """Перенос требует проверки."""
 
 
+class AwaitMirror(Hold):
+    """Версия подтверждена, но зеркало ещё не содержит её коммит."""
+
+
 def require(condition, reason):
     if not condition:
         raise Hold(reason)
@@ -40,6 +44,8 @@ def api(path, *, repo=FORK, method="GET", body=None, pages=False):
         args += ["--input", "-"]
     result = subprocess.run(args, input=json.dumps(body) if body is not None else None,
                             text=True, capture_output=True, timeout=90, check=True)
+    if method == "DELETE" and not result.stdout.strip():
+        return None
     return json.loads(result.stdout)
 
 
@@ -67,7 +73,17 @@ def version(tag):
     return tuple(map(int, VERSION.fullmatch(tag).groups()))
 
 
-def next_release(releases, tags, mirror, accepted, recorded):
+def has_commit(sha):
+    # В частичном клоне не запрашивать у форка ещё не зеркалированный объект.
+    kind = subprocess.check_output(
+        ["git", "cat-file", "--batch-check=%(objecttype)"], input=sha + "\n",
+        text=True, timeout=30, env={**os.environ, "GIT_NO_LAZY_FETCH": "1"},
+    ).strip()
+    require(kind in ("commit", sha + " missing"), "Не удалось проверить тип объекта релиза")
+    return kind == "commit"
+
+
+def next_release(releases, tags, mirror, accepted, recorded, deferred=None):
     require(tags.get(BASE_TAG) == BASE_SHA and ancestor(BASE_SHA, accepted),
             "Нарушена история принятого релиза")
     for tag, pinned in recorded.items():
@@ -87,18 +103,42 @@ def next_release(releases, tags, mirror, accepted, recorded):
         target = release["target_commitish"]
         require(not SHA.fullmatch(target) or target == sha, "Тег и опубликованный SHA не совпадают")
         stable[tag] = sha
+    for tag, pinned in (deferred or {}).items():
+        require(stable.get(tag) == pinned, "Отложенный релиз изменён или снят с публикации")
     for tag in sorted(stable, key=version):
         sha = stable[tag]
-        require(ancestor(sha, mirror) and ancestor(BASE_SHA, sha), "Релиз отсутствует в истории зеркала")
-        if not ancestor(sha, accepted):
-            return tag, sha
+        if not has_commit(sha):
+            raise AwaitMirror(tag, sha)
+        require(ancestor(BASE_SHA, sha), "Релиз вне истории исходной версии")
+        if ancestor(sha, accepted):
+            continue
+        if not ancestor(sha, mirror):
+            raise AwaitMirror(tag, sha)
+        return tag, sha
     return None
 
 
-def discover(recorded):
-    releases = api("releases?per_page=100", repo=OFFICIAL, pages=True)
-    return next_release(releases, official_tags(), git("rev-parse", "refs/heads/upstream"),
-                        git("rev-parse", "refs/heads/l10n-ru"), recorded)
+DEFERRED = "deferred-release/"
+
+
+def deferred_releases():
+    # Служебная ветка всегда указывает на известную базу. SHA релиза
+    # хранится в имени, так как самого объекта в форке может ещё не быть.
+    prefix = "refs/heads/" + DEFERRED
+    result = {}
+    for row in api("git/matching-refs/heads/" + DEFERRED):
+        tag, _, sha = row["ref"].removeprefix(prefix).partition("/")
+        require(row["ref"].startswith(prefix) and VERSION.fullmatch(tag) and SHA.fullmatch(sha)
+                and row["object"]["sha"] == BASE_SHA and tag not in result,
+                "Проверьте служебные ветки отложенных релизов")
+        result[tag] = sha
+    return result
+
+
+def forget(tag, sha):
+    ref = f"{DEFERRED}{tag}/{sha}"
+    require(live(ref) == BASE_SHA, "Служебная ветка изменена вручную")
+    api("git/refs/heads/" + ref, method="DELETE")
 
 
 RELEASE = re.compile(r"transfer/release/(v\d+\.\d+\.\d+)/([0-9a-f]{40})")
@@ -146,7 +186,7 @@ def history(pulls, bot):
     return recorded, pending
 
 
-def propose(pulls, target, ref, sha, title):
+def propose(pulls, target, ref, sha, title, *, deferred_tag=None):
     require(not any(p["head"]["ref"] == ref and p["base"]["ref"] == target for p in pulls),
             "Для этого источника PR уже существовал. Проверьте историю вручную")
     refs = api("git/matching-refs/heads/" + ref)
@@ -159,6 +199,8 @@ def propose(pulls, target, ref, sha, title):
     pr = api("pulls", method="POST", body={"head": ref, "base": target, "title": title,
              "body": f"Исходный коммит {sha}. Слияние после проверки verify."})
     print(f"Открыт PR #{pr['number']} в {target}")
+    if deferred_tag:
+        forget(deferred_tag, sha)
     for _ in range(4):
         if pr.get("mergeable") is not None:
             break
@@ -254,17 +296,57 @@ def extensions(pulls, pr, bot):
         propose(pulls, "extensions", "transfer/extensions/" + source, source, "Перенос изменений l10n-ru")
 
 
-def releases(pulls, pr, bot, recorded):
+def releases(pulls, pr, bot, recorded, retry=False):
     if not pr and os.environ.get("CATCH_UP_ONLY") == "true":
         return
-    selected = discover(recorded)
+    deferred = deferred_releases()
+    if retry and not deferred:
+        return
+    tags = official_tags()
+    base = tip("l10n-ru")
+    mirror = tip("upstream")
+    for tag, sha in list(deferred.items()):
+        require(tags.get(tag) == sha, "Отложенный тег перенесён или удалён")
+        if tag in recorded or (has_commit(sha) and ancestor(sha, base)):
+            require(recorded.get(tag, sha) == sha, "SHA прежнего PR изменился")
+            forget(tag, sha)
+            del deferred[tag]
+    if retry and (not deferred or pr):
+        return
+    published = api("releases?per_page=100", repo=OFFICIAL, pages=True)
+    try:
+        selected = next_release(published, tags, mirror, base, recorded, deferred)
+    except AwaitMirror as waiting:
+        tag, sha = waiting.args
+        require(not pr and tag not in recorded, "Проверьте историю уже предложенного релиза")
+        if tag not in deferred:
+            if retry:
+                return
+            api("git/refs", method="POST", body={
+                "ref": f"refs/heads/{DEFERRED}{tag}/{sha}", "sha": BASE_SHA})
+        print(f"Ожидание синхронизации {tag} ({sha})")
+        return
     if not selected:
         require(not pr, "Открытый PR больше не соответствует стабильному релизу")
         return
     tag, sha = selected
+    if retry and tag not in deferred:
+        return
     ref = f"transfer/release/{tag}/{sha}"
     if not pr:
-        propose(pulls, "l10n-ru", ref, sha, f"Стабильный релиз {tag}")
+        if tag in deferred:
+            pulls = api("pulls?state=all&per_page=100", pages=True)
+            existing, pending = history(pulls, bot)
+            if tag in existing:
+                require(existing[tag] == sha, "SHA прежнего PR изменился")
+                forget(tag, sha)
+                return
+            require("l10n-ru" not in pending, "Уже открыт перенос другого релиза")
+        require(live("l10n-ru") == base and live("upstream") == mirror,
+                "Рабочая ветка или зеркало изменились во время проверки")
+        require(official_tags().get(tag) == sha, "Тег изменился до открытия PR")
+        propose(pulls, "l10n-ru", ref, sha, f"Стабильный релиз {tag}",
+                deferred_tag=tag if tag in deferred else None)
     else:
         require(pr["head"]["ref"] == ref, "Изменился порядок релизов")
         merge(pr, bot, "l10n-ru", ref, sha, tag)
@@ -273,13 +355,16 @@ def releases(pulls, pr, bot, recorded):
 def main():
     require(os.environ["GITHUB_REPOSITORY"] == FORK and os.environ["APP_SLUG"], "Неверная установка")
     bot = os.environ["APP_SLUG"] + "[bot]"
+    retry = os.environ.get("SYNC_RETRY") == "true"
     pulls = api("pulls?state=all&per_page=100", pages=True)
     recorded, pending = history(pulls, bot)
     failed = False
     for target, operation in (
         ("extensions", lambda: extensions(pulls, pending.get("extensions"), bot)),
-        ("l10n-ru", lambda: releases(pulls, pending.get("l10n-ru"), bot, recorded)),
+        ("l10n-ru", lambda: releases(pulls, pending.get("l10n-ru"), bot, recorded, retry)),
     ):
+        if retry and target == "extensions":
+            continue
         try:
             operation()
         except Hold as exc:
