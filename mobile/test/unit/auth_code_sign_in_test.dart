@@ -33,7 +33,12 @@ void main() {
     api = FakeAuthApi()..install();
     ApiService().setClientForTesting(
       MockClient((request) async {
-        if (request.url.path.endsWith('/verify-code/')) {
+        if (request.url.path.endsWith('/auth/local/')) {
+          expect(jsonDecode(request.body), {
+            'login': 'Sample', 'password': 'temporary', 'new_password': 'replaced',
+          });
+        }
+        if (request.url.path.endsWith('/verify-code/') || request.url.path.endsWith('/auth/local/')) {
           return http.Response(
             jsonEncode({
               'access_token': 'new-access',
@@ -69,6 +74,16 @@ void main() {
     expect(ok, isTrue);
     return container.read(authProvider);
   }
+
+  test('changing a temporary password selects the new session organization', () async {
+    currentOrg = two.last;
+    orgs = [two.last];
+    final ok = await container.read(authProvider.notifier).localLogin(
+      'Sample', 'temporary', 'replaced',
+    );
+    expect(ok, isTrue);
+    expect(container.read(authProvider).selectedOrganization?.id, 'org-2');
+  });
 
   test('forgets the remembered org when the server names none', () async {
     currentOrg = null;

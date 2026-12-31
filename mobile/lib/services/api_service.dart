@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:jwt_decoder/jwt_decoder.dart';
+
 import '../config/api_config.dart';
 import '../core/app_info.dart';
 import 'api_contract.dart';
@@ -153,9 +155,8 @@ class ApiService {
     final token = _accessToken;
     if (token == null) return false;
     try {
-      return JwtDecoder.getExpirationDate(
-        token,
-      ).isBefore(DateTime.now().add(_expiryGrace));
+      return JwtDecoder.getExpirationDate(token)
+          .isBefore(DateTime.now().add(_expiryGrace));
     } catch (_) {
       return false;
     }
@@ -186,9 +187,8 @@ class ApiService {
       await _refreshAccessToken();
     }
 
-    var response = await send(
-      _buildHeaders(requiresAuth: requiresAuth),
-    ).timeout(deadline);
+    var response = await send(_buildHeaders(requiresAuth: requiresAuth))
+        .timeout(deadline);
 
     // Kept as a fallback for a token revoked or rotated out from under us
     // before its `exp`, which the check above cannot see.
@@ -198,9 +198,8 @@ class ApiService {
         _refreshCallback != null) {
       final refreshed = await _refreshAccessToken();
       if (refreshed) {
-        response = await send(
-          _buildHeaders(requiresAuth: requiresAuth),
-        ).timeout(deadline);
+        response = await send(_buildHeaders(requiresAuth: requiresAuth))
+            .timeout(deadline);
       }
     }
     if (_closed) throw http.ClientException('Server disconnected.');
@@ -233,7 +232,7 @@ class ApiService {
     try {
       return jsonDecode(response.body);
     } catch (e) {
-      debugPrint('Failed to parse response: ${response.body}');
+      debugPrint('Failed to parse response (status ${response.statusCode})');
       return null;
     }
   }
@@ -460,10 +459,7 @@ class ApiService {
       final success = _isSuccess(response.statusCode);
 
       debugPrint('Response status: ${response.statusCode}');
-      // A deactivated account's refusal holds a token that signs its owner in.
-      if (!success && !(data is Map && data.containsKey('restore_token'))) {
-        debugPrint('Response body: ${response.body}');
-      }
+      // Authentication and password forms may carry credentials. Log status only.
 
       return ApiResponse(
         success: success,

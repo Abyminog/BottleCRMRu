@@ -543,6 +543,12 @@ class OrgAwareTokenRefreshView(APIView):
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
+            if settings.CLOSED_ACCESS:
+                from common.closed_access import valid_session
+
+                if not valid_session(user, token):
+                    return Response({"detail": "Sign in again."}, status=401)
+
             # If token has org context, validate membership
             org = None
             profile = None

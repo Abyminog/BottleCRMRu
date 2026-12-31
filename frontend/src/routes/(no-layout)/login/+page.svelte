@@ -9,7 +9,10 @@
   import imgLogo from '#lib/assets/images/logo.png';
   import { Mail, Check, Columns3, LifeBuoy, Receipt } from '@lucide/svelte';
 
-  let { data = {} }: { data?: { google_url?: string | null } } = $props();
+  let { data = {}, form }: {
+    data?: { closed?: boolean; google_url?: string | null };
+    form?: { changing?: boolean; login?: string; error?: string } | null;
+  } = $props();
 
   let isLoading = $state(false);
   let email = $state('');
@@ -70,6 +73,22 @@
         <b>BottleCRM</b>
       </a>
 
+      {#if data.closed}
+        <form method="POST" class="v2-auth-card" style="display:grid;gap:12px">
+          <h1>{form?.changing ? 'Change temporary password' : 'Sign in'}</h1>
+          <label>Login<input class="v2-input" name="login" value={form?.login ?? ''} required autocomplete="username" /></label>
+          <label>{form?.changing ? 'Temporary password' : 'Password'}
+            <input class="v2-input" type="password" name="password" autocomplete="current-password" required />
+          </label>
+          {#if form?.changing}
+            <label>New password<input class="v2-input" type="password" name="new_password" autocomplete="new-password" required /></label>
+            <label>Confirm password<input class="v2-input" type="password" name="confirm" autocomplete="new-password" required /></label>
+          {/if}
+          {#if form?.error}<p role="alert" class="v2-auth-note v2-auth-note-bad">{form.error}</p>{/if}
+          <button class="v2-btn v2-btn-primary">{form?.changing ? 'Save and sign in' : 'Sign in'}</button>
+          {#if form?.changing}<a href={resolve('/(no-layout)/login')}>Back to sign in</a>{/if}
+        </form>
+      {:else}
       <div class="v2-auth-card">
         <div class="v2-auth-head">
           <h1>Sign in</h1>
@@ -152,6 +171,7 @@
         New here? Enter your email above to get started.
       </p>
 
+      {/if}
       <div class="v2-auth-foot">
         <a href="https://bottlecrm.io/privacy-policy">Privacy</a>
         <span class="v2-auth-dot"></span>

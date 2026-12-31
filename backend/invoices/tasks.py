@@ -21,6 +21,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Org, Profile
 from common.modules import module_is_available, module_on_since
 from common.org_time import activate_org_timezone, org_timezone
@@ -47,7 +48,7 @@ def expiry_candidates(org, today):
     )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email(invoice_id, recipients, org_id, domain="localhost", protocol="http"):
     """
     Send notification email when invoice is assigned to users.
@@ -103,7 +104,7 @@ def send_email(invoice_id, recipients, org_id, domain="localhost", protocol="htt
                 logger.error("Failed to send email: %s", e)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_invoice_to_client(
     invoice_id, org_id, domain="localhost", protocol="http", include_pdf=True
 ):
@@ -451,7 +452,7 @@ def check_overdue_invoices():
     logger.info("Marked %d invoices as overdue", count)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http"):
     """
     Send a payment reminder for an invoice.
@@ -535,7 +536,7 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
         logger.error("Failed to send payment reminder: %s", e)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def process_payment_reminders():
     """
     Process all invoices that need payment reminders.
@@ -687,7 +688,7 @@ def check_expired_estimates():
     logger.info("Marked %d estimates as expired", count)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_estimate_to_client(
     estimate_id, org_id, domain="localhost", protocol="http", include_pdf=True
 ):
@@ -771,7 +772,7 @@ def send_estimate_to_client(
         logger.error("Failed to send estimate email: %s", e)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_estimate_approval_email(approval_id, org_id, profile_ids):
     """Email about one approval: to the people asked while it is pending, to
     whoever asked once it is decided. One request made under several rules at
