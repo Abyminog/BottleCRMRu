@@ -173,16 +173,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthenticated = authState.isAuthenticated;
       final needsOrgSelection = authState.needsOrgSelection;
       final currentPath = state.matchedLocation;
+      final emptyPicker = isAuthenticated &&
+          currentPath == AppRoutes.orgSelection &&
+          authState.organizations?.isEmpty == true;
 
       // A deep link must not expose a disabled sign-in or registration form.
-      if (currentPath == AppRoutes.magicLinkEmail ||
+      if (emptyPicker ||
+          currentPath == AppRoutes.magicLinkEmail ||
           currentPath == AppRoutes.magicLinkCode ||
           currentPath == AppRoutes.orgCreate ||
           currentPath == AppRoutes.accountDeactivated) {
         final mode = accessModeProvider(ApiConfig.baseUrl);
-        final closed = await ref.read(mode.future).catchError((Object _) => true);
+        final closed = await ref
+            .read(mode.future)
+            .catchError((Object _) => true);
+        // A closed server cannot resolve an empty picker by creating an org.
+        // Stay here so the user can sign out without a redirect loop.
+        if (emptyPicker) return closed ? null : AppRoutes.orgCreate;
         if (closed) {
-          return isAuthenticated ? AppRoutes.dashboard : AppRoutes.login;
+          if (!isAuthenticated) return AppRoutes.login;
+          return needsOrgSelection ? AppRoutes.orgSelection : AppRoutes.dashboard;
         }
       }
 
@@ -198,11 +208,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Handle org selection routes
       if (_authOnlyRoutes.contains(currentPath)) {
-        // With nothing to pick from, the picker is only a step in the way.
-        final noOrgs = authState.organizations?.isEmpty ?? false;
-        return noOrgs && currentPath == AppRoutes.orgSelection
-            ? AppRoutes.orgCreate
-            : null;
+        return null;
       }
 
       // Redirect to org selection if needed
