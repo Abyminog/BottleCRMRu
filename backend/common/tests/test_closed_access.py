@@ -121,3 +121,27 @@ def test_mail_tasks_never_publish_or_run(mailoutbox):
                 run.assert_not_called()
         publish.assert_not_called()
     assert not mailoutbox
+
+
+@pytest.mark.parametrize("credential", ["personal", "organization"])
+def test_api_token_cannot_manage_local_credentials(admin_profile, org_a, credential):
+    from common.models import PersonalAccessToken
+
+    client = APIClient()
+    if credential == "personal":
+        raw, _ = PersonalAccessToken.generate(
+            profile=admin_profile, name="test", scopes=[]
+        )
+        client.credentials(HTTP_AUTHORIZATION=f"Bearer {raw}")
+    else:
+        client.credentials(HTTP_TOKEN=org_a.api_key)
+    employee = provision(
+        org_a, login="Staff", password=secrets.token_urlsafe(), role="USER"
+    )
+    body = {"login": "Another", "password": secrets.token_urlsafe(), "role": "USER"}
+    assert client.post("/api/users/", body, format="json").status_code == 401
+    url = f"/api/user/{employee.user_id}/password/"
+    assert client.post(url, body, format="json").status_code == 401
+    assert not LocalAccount.objects.filter(login="Another").exists()
+    employee.user.refresh_from_db()
+    assert not employee.user.check_password(body["password"])

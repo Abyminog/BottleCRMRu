@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "orders",
     "business_hours",
     "macros",
+    "email_templates",
     "webforms",
     "webhooks",
     "automation",
@@ -95,7 +96,10 @@ INSTALLED_APPS = [
     # "teams",  # Merged into common app
 ]
 
-CLOSED_ACCESS = os.environ.get("CLOSED_ACCESS", "false").strip().lower() in ("true", "1")
+CLOSED_ACCESS = os.environ.get("CLOSED_ACCESS", "false").strip().lower() in (
+    "true",
+    "1",
+)
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -261,10 +265,11 @@ USE_TZ = True
 _email_backend = os.environ.get(
     "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
 )
-if CLOSED_ACCESS:
-    _email_backend = "django.core.mail.backends.dummy.EmailBackend"
 MAILERS = {"default": {"BACKEND": _email_backend}}
-if _email_backend == "django.core.mail.backends.smtp.EmailBackend":
+if (
+    not CLOSED_ACCESS
+    and _email_backend == "django.core.mail.backends.smtp.EmailBackend"
+):
     MAILERS["default"]["OPTIONS"] = {
         "host": os.environ.get("EMAIL_HOST") or "localhost",
         "username": os.environ.get("EMAIL_HOST_USER"),
@@ -299,6 +304,10 @@ elif ENV_TYPE == "prod":
     # suppression said F401 (unused import), which is not the code a star import
     # raises, so it suppressed nothing.
     from .server_settings import *  # noqa: F403
+
+# Apply this after the hosted settings, which also select a mail backend.
+if CLOSED_ACCESS:
+    MAILERS = {"default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}}
 
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@localhost")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "admin@localhost")

@@ -64,6 +64,7 @@ class AppRoutes {
   static const String settings = '/more/settings';
   static const String settingsCustomFields = '/more/settings/custom-fields';
   static const String settingsMacros = '/more/settings/macros';
+  static const String settingsEmailTemplates = '/more/settings/email-templates';
   static const String settingsTags = '/more/settings/tags';
   static const String settingsLeadPipelines = '/more/settings/lead-pipelines';
   static const String settingsLeadPipelineDetail =
@@ -183,6 +184,7 @@ class AppRoutes {
 
   /// Your own task calendar feed, beside your tokens under profile.
   static const String profileCalendarFeed = '/more/profile/calendar-feed';
+  static const String profileEmailLog = '/more/profile/email-log';
   static const String settingsOrganization = '/more/settings/organization';
 
   /// The industry apps, and which modules the organization uses. Admin only;
@@ -222,6 +224,23 @@ class AppRoutes {
   static const String goalEdit = '/goals/:id/edit';
 
   static String goalEditFor(String id) => '/goals/$id/edit';
+
+  /// Custom reports. No module of their own: the server leaves out a report on
+  /// a list that is off.
+  static const String reports = '/reports';
+  static const String reportNew = '/reports/new';
+  static const String reportDetail = '/reports/:id';
+  static const String reportEdit = '/reports/:id/edit';
+
+  static const String reportDashboardNew = '/reports/dashboards/new';
+  static const String reportDashboard = '/reports/dashboards/:id';
+  static const String reportDashboardEdit = '/reports/dashboards/:id/edit';
+
+  static String reportDashboardFor(String id) => '/reports/dashboards/$id';
+  static String reportDashboardEditFor(String id) =>
+      '/reports/dashboards/$id/edit';
+  static String reportFor(String id) => '/reports/$id';
+  static String reportEditFor(String id) => '/reports/$id/edit';
 
   /// Help: product support from the BottleCRM team. The URL says help, the
   /// API behind it is `/api/support/`, and the screens keep the support name.

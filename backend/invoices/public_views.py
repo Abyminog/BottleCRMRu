@@ -26,6 +26,7 @@ from common.request_meta import client_ip, user_agent
 from common.tasks import set_rls_context
 from invoices.models import Estimate, Invoice, InvoiceTemplate
 from invoices.pdf import (
+    PdfRefused,
     generate_estimate_filename,
     generate_estimate_pdf,
     generate_invoice_filename,
@@ -38,6 +39,7 @@ from invoices.proposals import (
     start_on_acceptance,
 )
 from invoices.serializer import EstimateDepositSerializer
+from invoices.signatures import KINDS, SIGN_AGAIN, SignatureSerializer
 
 logger = logging.getLogger(__name__)
 
@@ -109,6 +111,21 @@ _PUBLIC_ESTIMATE = _document(
         "expiry_date": serializers.DateField(allow_null=True),
         "client_address": _address("PublicEstimateAddress"),
         "deposit": EstimateDepositSerializer(allow_null=True),
+        # Null until the client accepts. No email: whoever holds the link sees it.
+        "acceptance": inline_serializer(
+            "PublicEstimateAcceptance",
+            {
+                "name": serializers.CharField(),
+                "accepted_at": serializers.DateTimeField(),
+                "signature_kind": serializers.ChoiceField(
+                    choices=KINDS, allow_blank=True
+                ),
+                "signature_strokes": serializers.ListField(
+                    child=serializers.ListField(child=serializers.IntegerField())
+                ),
+            },
+            allow_null=True,
+        ),
     },
 )
 _PUBLIC_MESSAGE = inline_serializer(
@@ -184,7 +201,7 @@ class PublicInvoiceView(APIView):
             "invoice_number": invoice.invoice_number,
             "invoice_title": invoice.invoice_title,
             "status": invoice.status,
-            "client_name": invoice.client_name,
+            "client_name": invoice.recipient_name,
             "client_email": invoice.client_email,
             "issue_date": invoice.issue_date,
             "due_date": invoice.due_date,
@@ -288,6 +305,11 @@ class PublicInvoicePDFView(APIView):
             response = HttpResponse(pdf_content, content_type="application/pdf")
             response["Content-Disposition"] = f'attachment; filename="{filename}"'
             return response
+        except PdfRefused as refused:
+            return Response(
+                {"error": True, "message": str(refused)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         except ImportError:
             logger.exception("PDF generation library not available")
             return Response(
@@ -341,7 +363,7 @@ class PublicEstimateView(APIView):
             "estimate_number": estimate.estimate_number,
             "title": estimate.title,
             "status": estimate.status,
-            "client_name": estimate.client_name,
+            "client_name": estimate.recipient_name,
             "client_email": estimate.client_email,
             "issue_date": estimate.issue_date,
             "expiry_date": estimate.expiry_date,
@@ -357,6 +379,16 @@ class PublicEstimateView(APIView):
             "terms": estimate.terms,
             "introduction": estimate.introduction or "",
             "deposit": estimate_deposit(estimate),
+            "acceptance": (
+                {
+                    "name": estimate.accepted_by_name,
+                    "accepted_at": estimate.accepted_at,
+                    "signature_kind": estimate.signature_kind,
+                    "signature_strokes": estimate.signature_strokes,
+                }
+                if estimate.accepted_by_name
+                else None
+            ),
             "client_address": {
                 "line": estimate.client_address_line,
                 "city": estimate.client_city,
@@ -464,7 +496,11 @@ class PublicEstimateAcceptView(APIView):
         tags=["Public"],
         request=inline_serializer(
             "PublicEstimateAccept",
-            {"name": serializers.CharField(), "email": serializers.EmailField()},
+            {
+                "name": serializers.CharField(),
+                "email": serializers.EmailField(),
+                "signature": SignatureSerializer(required=False),
+            },
         ),
         responses=_PUBLIC_MESSAGE,
     )
@@ -541,6 +577,17 @@ class PublicEstimateAcceptView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # Optional: a client built before signatures still accepts by name.
+        if request.data.get("signature") is not None:
+            signature = SignatureSerializer(data=request.data["signature"])
+            if not signature.is_valid():
+                return Response(
+                    {"error": True, "message": SIGN_AGAIN},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            estimate.signature_kind = signature.validated_data["kind"]
+            estimate.signature_strokes = signature.validated_data["strokes"]
+
         estimate.status = "Accepted"
         estimate.accepted_at = timezone.now()
         estimate.accepted_by_name = name[:255]
@@ -556,6 +603,8 @@ class PublicEstimateAcceptView(APIView):
                 "accepted_by_email",
                 "accepted_ip",
                 "accepted_user_agent",
+                "signature_kind",
+                "signature_strokes",
                 "project",
                 "deposit_invoice",
                 "updated_at",

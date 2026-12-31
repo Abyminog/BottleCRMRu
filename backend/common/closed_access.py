@@ -19,6 +19,7 @@ from common.local_accounts import set_local_password
 from common.models import LocalAccount, Profile
 from common.permissions import HasOrgContext, may_configure
 from common.throttles import _ClientIPThrottle
+from common.token_access import refuse_token
 from common.views.auth_views import (
     MagicLinkVerifyCodeResponseSerializer,
     signed_in_response,
@@ -187,6 +188,7 @@ class ResetLocalPassword(APIView):
     def post(self, request, pk):
         if not settings.CLOSED_ACCESS or not may_configure(request.profile):
             return Response(status=403)
+        refuse_token("API tokens cannot reset member passwords.")
         account = (
             LocalAccount.objects.select_for_update()
             .select_related("user")

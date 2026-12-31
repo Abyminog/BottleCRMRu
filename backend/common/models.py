@@ -1619,3 +1619,78 @@ class SavedView(BaseOrgModel):
 
     def __str__(self):
         return f"{self.module}: {self.name}"
+
+
+class SavedReport(BaseOrgModel):
+    """A question over one list: its filters, what to group by and what to add
+    up (#782). It holds no figures; ``common/reports.py`` works them out for
+    whoever opens it, from the records that person may read.
+
+    Private to ``profile`` until ``is_shared``. Only ``profile`` may change it.
+    A shared one outlives its owner: ``profile`` is then null.
+    """
+
+    MEASURES = (("count", "Count"), ("sum", "Total"), ("average", "Average"))
+    DISPLAYS = (
+        ("table", "Table"),
+        ("bar", "Bar chart"),
+        ("line", "Line chart"),
+        ("pie", "Pie chart"),
+        ("number", "Number"),
+    )
+
+    profile = models.ForeignKey(
+        "common.Profile",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="saved_reports",
+    )
+    # A key of `common.reports.REPORT_LISTS`.
+    module = models.CharField(max_length=40)
+    name = models.CharField(max_length=100)
+    filters = models.JSONField(default=dict, blank=True)
+    group_by = models.JSONField(default=list, blank=True)
+    measure = models.CharField(max_length=10, choices=MEASURES, default="count")
+    amount_field = models.CharField(max_length=40, blank=True, default="")
+    display = models.CharField(max_length=10, choices=DISPLAYS, default="table")
+    is_shared = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "saved_report"
+        ordering = ("name",)
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.module}: {self.name}"
+
+
+class ReportDashboard(BaseOrgModel):
+    """Saved reports on one page, in order (#782).
+
+    It holds ids and no figures: each report is still opened as whoever is
+    looking, so one they may not open is left out of their view. Private to
+    ``profile`` until ``is_shared``, and outlives its owner then, as a report does.
+    """
+
+    profile = models.ForeignKey(
+        "common.Profile",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="report_dashboards",
+    )
+    name = models.CharField(max_length=100)
+    # Ids of `SavedReport`, as text. One since deleted is skipped.
+    reports = models.JSONField(default=list, blank=True)
+    is_shared = models.BooleanField(default=False)
+
+    class Meta:
+        db_table = "report_dashboard"
+        ordering = ("name",)
+        indexes = [
+            models.Index(fields=["org", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return self.name

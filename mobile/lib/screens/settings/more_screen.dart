@@ -12,6 +12,7 @@ import '../../data/models/org_module.dart';
 import '../../providers/org_modules_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/common/common.dart';
+import '../../widgets/common/confirm_sign_out.dart';
 
 /// More/Settings Screen
 /// User profile, app settings, and support options
@@ -79,6 +80,12 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
                 description: 'Sales expected each month, and what was won',
                 onTap: () => context.push(AppRoutes.dealForecast),
               ),
+            MenuRow(
+              icon: LucideIcons.chartColumn,
+              label: 'Reports',
+              description: 'Your records counted or added up, by group',
+              onTap: () => context.push(AppRoutes.reports),
+            ),
             for (final key in _workspaceModuleKeys(
               ref.watch(shownModulesProvider),
             ))
@@ -377,7 +384,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: OutlinedButton(
-        onPressed: () => _handleSignOut(),
+        onPressed: () => confirmSignOut(context, ref),
         style: OutlinedButton.styleFrom(
           side: BorderSide(color: AppColors.danger200),
           minimumSize: const Size(double.infinity, 52),
@@ -414,43 +421,5 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         ),
       );
     }
-  }
-
-  void _handleSignOut() {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign Out'),
-        content: const Text('Are you sure you want to sign out?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-
-              // Sign out using auth provider
-              await ref.read(authProvider.notifier).signOut();
-
-              if (mounted) {
-                context.go(AppRoutes.login);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Signed out successfully'),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-            },
-            child: Text(
-              'Sign Out',
-              style: TextStyle(color: AppColors.danger600),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

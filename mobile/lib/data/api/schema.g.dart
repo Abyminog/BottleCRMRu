@@ -60,6 +60,10 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
   },
   '/api/accounts/export/': {'GET': <String>{}},
+  '/api/accounts/import/commit/': {'POST': <String>{}},
+  '/api/accounts/import/preview/': {
+    'POST': <String>{'file', 'mapping'},
+  },
   '/api/accounts/{id}/': {
     'GET': <String>{},
     'POST': <String>{'account_attachment', 'comment'},
@@ -528,6 +532,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{
       'conditions',
       'is_active',
+      'max_open_tickets',
       'name',
       'priority_order',
       'stop_processing',
@@ -541,6 +546,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'PUT': <String>{
       'conditions',
       'is_active',
+      'max_open_tickets',
       'name',
       'priority_order',
       'stop_processing',
@@ -832,6 +838,14 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/documents/{id}/download/': {'GET': <String>{}},
+  '/api/email-templates/': {
+    'GET': <String>{},
+    'POST': <String>{'body', 'name', 'shared', 'subject'},
+  },
+  '/api/email-templates/{id}/': {
+    'PATCH': <String>{'body', 'name', 'shared', 'subject'},
+    'DELETE': <String>{},
+  },
   '/api/interactions/': {
     'GET': <String>{},
     'POST': <String>{
@@ -1558,6 +1572,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/macros/{id}/render/': {
     'POST': <String>{'case_id'},
   },
+  '/api/mcp/': {'POST': null},
   '/api/notifications/': {'GET': <String>{}},
   '/api/notifications/read-all/': {
     'POST': <String>{'before'},
@@ -1638,6 +1653,8 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     },
     'DELETE': <String>{},
   },
+  '/api/opportunities/import/commit/': {'POST': <String>{}},
+  '/api/opportunities/import/preview/': {'POST': <String>{}},
   '/api/opportunities/kanban/': {'GET': <String>{}},
   '/api/opportunities/pipelines/': {
     'GET': <String>{},
@@ -1649,13 +1666,19 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'DELETE': <String>{},
   },
   '/api/opportunities/pipelines/{id}/stages/': {
-    'POST': <String>{'expected_days', 'kind', 'label', 'warning_days'},
+    'POST': <String>{'expected_days', 'kind', 'label', 'steps', 'warning_days'},
   },
   '/api/opportunities/pipelines/{id}/stages/reorder/': {
     'POST': <String>{'stage_ids'},
   },
   '/api/opportunities/stages/{id}/': {
-    'PATCH': <String>{'expected_days', 'kind', 'label', 'warning_days'},
+    'PATCH': <String>{
+      'expected_days',
+      'kind',
+      'label',
+      'steps',
+      'warning_days',
+    },
     'DELETE': <String>{},
   },
   '/api/opportunities/{id}/': {
@@ -1711,6 +1734,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'column_id',
       'kanban_order',
     },
+  },
+  '/api/opportunities/{id}/steps/{step_id}/': {
+    'PUT': <String>{'done'},
   },
   '/api/opportunities/{opportunity_id}/line-items/': {
     'GET': <String>{},
@@ -1825,6 +1851,11 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'POST': <String>{},
     'DELETE': <String>{},
   },
+  '/api/profile/email-log/': {
+    'GET': <String>{},
+    'POST': <String>{},
+    'DELETE': <String>{},
+  },
   '/api/profile/tokens/': {
     'GET': <String>{},
     'POST': <String>{'expires_at', 'name', 'scopes'},
@@ -1914,7 +1945,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/public/estimate/{token}/': {'GET': <String>{}},
   '/api/public/estimate/{token}/accept/': {
-    'POST': <String>{'email', 'name'},
+    'POST': <String>{'email', 'name', 'signature'},
   },
   '/api/public/estimate/{token}/decline/': {'POST': <String>{}},
   '/api/public/estimate/{token}/pdf/': {'GET': <String>{}},
@@ -1929,6 +1960,55 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/recycle-bin/': {'GET': <String>{}},
   '/api/recycle-bin/{id}/': {'DELETE': <String>{}},
   '/api/recycle-bin/{id}/restore/': {'POST': <String>{}},
+  '/api/reports/': {
+    'GET': <String>{},
+    'POST': <String>{
+      'amount_field',
+      'display',
+      'filters',
+      'group_by',
+      'is_shared',
+      'measure',
+      'module',
+      'name',
+    },
+  },
+  '/api/reports/dashboards/': {
+    'GET': <String>{},
+    'POST': <String>{'is_shared', 'name', 'reports'},
+  },
+  '/api/reports/dashboards/{id}/': {
+    'GET': <String>{},
+    'PATCH': <String>{'is_shared', 'name', 'reports'},
+    'DELETE': <String>{},
+  },
+  '/api/reports/options/': {'GET': <String>{}},
+  '/api/reports/preview/': {
+    'POST': <String>{
+      'amount_field',
+      'display',
+      'filters',
+      'group_by',
+      'measure',
+      'module',
+    },
+  },
+  '/api/reports/{id}/': {
+    'GET': <String>{},
+    'PATCH': <String>{
+      'amount_field',
+      'display',
+      'filters',
+      'group_by',
+      'is_shared',
+      'measure',
+      'module',
+      'name',
+    },
+    'DELETE': <String>{},
+  },
+  '/api/reports/{id}/data/': {'GET': <String>{}},
+  '/api/reports/{id}/export/': {'GET': <String>{}},
   '/api/saved-views/': {
     'GET': <String>{},
     'POST': <String>{'filters', 'module', 'name'},
@@ -2753,6 +2833,106 @@ class AccountDetailResponse {
   final List<String>? status;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+}
+
+class AccountImportCommitResponse {
+  const AccountImportCommitResponse(
+    this.json, {
+    this.error,
+    this.created,
+    this.ids,
+    this.skipped,
+    this.dropped,
+  });
+
+  factory AccountImportCommitResponse.fromJson(Map<String, dynamic> json) =>
+      AccountImportCommitResponse(
+        json,
+        error: _bool(json['error']),
+        created: _int(json['created']),
+        ids: _list(json['ids'], _string),
+        skipped: _list(
+          json['skipped'],
+          (v) => _object(v, ImportSkippedRow.fromJson),
+        ),
+        dropped: _list(
+          json['dropped'],
+          (v) => _object(v, ImportDropped.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? created;
+  final List<String>? ids;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+}
+
+class AccountImportPreviewResponse {
+  const AccountImportPreviewResponse(
+    this.json, {
+    this.valid,
+    this.columns,
+    this.fields,
+    this.skipped,
+    this.dropped,
+    this.summary,
+  });
+
+  factory AccountImportPreviewResponse.fromJson(
+    Map<String, dynamic> json,
+  ) => AccountImportPreviewResponse(
+    json,
+    valid: _list(json['valid'], (v) => _object(v, AccountImportRow.fromJson)),
+    columns: _list(json['columns'], (v) => _object(v, ImportColumn.fromJson)),
+    fields: _list(json['fields'], (v) => _object(v, ImportField.fromJson)),
+    skipped: _list(
+      json['skipped'],
+      (v) => _object(v, ImportSkippedRow.fromJson),
+    ),
+    dropped: _list(json['dropped'], (v) => _object(v, ImportDropped.fromJson)),
+    summary: _object(json['summary'], ImportMappedSummary.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<AccountImportRow>? valid;
+  final List<ImportColumn>? columns;
+  final List<ImportField>? fields;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+  final ImportMappedSummary? summary;
+}
+
+class AccountImportRow {
+  const AccountImportRow(
+    this.json, {
+    this.row,
+    this.name,
+    this.email,
+    this.phone,
+    this.city,
+  });
+
+  factory AccountImportRow.fromJson(Map<String, dynamic> json) =>
+      AccountImportRow(
+        json,
+        row: _int(json['row']),
+        name: _string(json['name']),
+        email: _string(json['email']),
+        phone: _string(json['phone']),
+        city: _string(json['city']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? row;
+  final String? name;
+  final String? email;
+  final String? phone;
+  final String? city;
 }
 
 class AccountListActive {
@@ -8736,6 +8916,105 @@ class DealContact {
   final String? department;
 }
 
+class DealImportCommitResponse {
+  const DealImportCommitResponse(
+    this.json, {
+    this.error,
+    this.created,
+    this.ids,
+    this.skipped,
+    this.dropped,
+  });
+
+  factory DealImportCommitResponse.fromJson(Map<String, dynamic> json) =>
+      DealImportCommitResponse(
+        json,
+        error: _bool(json['error']),
+        created: _int(json['created']),
+        ids: _list(json['ids'], _string),
+        skipped: _list(
+          json['skipped'],
+          (v) => _object(v, ImportSkippedRow.fromJson),
+        ),
+        dropped: _list(
+          json['dropped'],
+          (v) => _object(v, ImportDropped.fromJson),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final int? created;
+  final List<String>? ids;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+}
+
+class DealImportPreviewResponse {
+  const DealImportPreviewResponse(
+    this.json, {
+    this.valid,
+    this.columns,
+    this.fields,
+    this.skipped,
+    this.dropped,
+    this.summary,
+  });
+
+  factory DealImportPreviewResponse.fromJson(
+    Map<String, dynamic> json,
+  ) => DealImportPreviewResponse(
+    json,
+    valid: _list(json['valid'], (v) => _object(v, DealImportRow.fromJson)),
+    columns: _list(json['columns'], (v) => _object(v, ImportColumn.fromJson)),
+    fields: _list(json['fields'], (v) => _object(v, ImportField.fromJson)),
+    skipped: _list(
+      json['skipped'],
+      (v) => _object(v, ImportSkippedRow.fromJson),
+    ),
+    dropped: _list(json['dropped'], (v) => _object(v, ImportDropped.fromJson)),
+    summary: _object(json['summary'], ImportMappedSummary.fromJson),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<DealImportRow>? valid;
+  final List<ImportColumn>? columns;
+  final List<ImportField>? fields;
+  final List<ImportSkippedRow>? skipped;
+  final List<ImportDropped>? dropped;
+  final ImportMappedSummary? summary;
+}
+
+class DealImportRow {
+  const DealImportRow(
+    this.json, {
+    this.row,
+    this.name,
+    this.company,
+    this.stage,
+    this.amount,
+  });
+
+  factory DealImportRow.fromJson(Map<String, dynamic> json) => DealImportRow(
+    json,
+    row: _int(json['row']),
+    name: _string(json['name']),
+    company: _string(json['company']),
+    stage: _string(json['stage']),
+    amount: _string(json['amount']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final int? row;
+  final String? name;
+  final String? company;
+  final String? stage;
+  final String? amount;
+}
+
 class DealPipeline {
   const DealPipeline(
     this.json, {
@@ -8788,6 +9067,7 @@ class DealStage {
     this.kind,
     this.expectedDays,
     this.warningDays,
+    this.steps,
   });
 
   factory DealStage.fromJson(Map<String, dynamic> json) => DealStage(
@@ -8799,6 +9079,7 @@ class DealStage {
     kind: _string(json['kind']),
     expectedDays: _int(json['expected_days']),
     warningDays: _int(json['warning_days']),
+    steps: _list(json['steps'], (v) => _object(v, StageStep.fromJson)),
   );
 
   /// The object as received, for handing it to its own model.
@@ -8810,6 +9091,49 @@ class DealStage {
   final String? kind;
   final int? expectedDays;
   final int? warningDays;
+  final List<StageStep>? steps;
+}
+
+class DealStep {
+  const DealStep(
+    this.json, {
+    this.id,
+    this.label,
+    this.done,
+    this.doneBy,
+    this.doneAt,
+  });
+
+  factory DealStep.fromJson(Map<String, dynamic> json) => DealStep(
+    json,
+    id: _string(json['id']),
+    label: _string(json['label']),
+    done: _bool(json['done']),
+    doneBy: _string(json['done_by']),
+    doneAt: _string(json['done_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? label;
+  final bool? done;
+  final String? doneBy;
+  final String? doneAt;
+}
+
+class DealStepsResponse {
+  const DealStepsResponse(this.json, {this.steps});
+
+  factory DealStepsResponse.fromJson(Map<String, dynamic> json) =>
+      DealStepsResponse(
+        json,
+        steps: _list(json['steps'], (v) => _object(v, DealStep.fromJson)),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<DealStep>? steps;
 }
 
 class DeletedRecord {
@@ -9306,6 +9630,32 @@ class DuplicatesResponse {
   final List<DuplicateHit>? duplicates;
 }
 
+class EmailLogAddressResponse {
+  const EmailLogAddressResponse(
+    this.json, {
+    this.available,
+    this.address,
+    this.lastReceivedAt,
+    this.lastProblem,
+  });
+
+  factory EmailLogAddressResponse.fromJson(Map<String, dynamic> json) =>
+      EmailLogAddressResponse(
+        json,
+        available: _bool(json['available']),
+        address: _string(json['address']),
+        lastReceivedAt: _string(json['last_received_at']),
+        lastProblem: _string(json['last_problem']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? available;
+  final String? address;
+  final String? lastReceivedAt;
+  final String? lastProblem;
+}
+
 class EmailMessage {
   const EmailMessage(
     this.json, {
@@ -9359,6 +9709,94 @@ class EmailMessage {
   final String? receivedAt;
   final String? dropReason;
   final String? createdAt;
+}
+
+class EmailTemplate {
+  const EmailTemplate(
+    this.json, {
+    this.id,
+    this.name,
+    this.subject,
+    this.body,
+    this.shared,
+    this.canEdit,
+    this.filled,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory EmailTemplate.fromJson(Map<String, dynamic> json) => EmailTemplate(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    subject: _string(json['subject']),
+    body: _string(json['body']),
+    shared: _bool(json['shared']),
+    canEdit: _bool(json['can_edit']),
+    filled: _object(json['filled'], FilledEmail.fromJson),
+    createdAt: _string(json['created_at']),
+    updatedAt: _string(json['updated_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? subject;
+  final String? body;
+  final bool? shared;
+  final bool? canEdit;
+  final FilledEmail? filled;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class EmailTemplateField {
+  const EmailTemplateField(this.json, {this.token, this.resolves});
+
+  factory EmailTemplateField.fromJson(Map<String, dynamic> json) =>
+      EmailTemplateField(
+        json,
+        token: _string(json['token']),
+        resolves: _string(json['resolves']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? token;
+  final String? resolves;
+}
+
+class EmailTemplateListResponse {
+  const EmailTemplateListResponse(
+    this.json, {
+    this.results,
+    this.fields,
+    this.canShare,
+    this.logAddress,
+  });
+
+  factory EmailTemplateListResponse.fromJson(Map<String, dynamic> json) =>
+      EmailTemplateListResponse(
+        json,
+        results: _list(
+          json['results'],
+          (v) => _object(v, EmailTemplate.fromJson),
+        ),
+        fields: _list(
+          json['fields'],
+          (v) => _object(v, EmailTemplateField.fromJson),
+        ),
+        canShare: _bool(json['can_share']),
+        logAddress: _string(json['log_address']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<EmailTemplate>? results;
+  final List<EmailTemplateField>? fields;
+  final bool? canShare;
+  final String? logAddress;
 }
 
 class EscalationBreachCounts {
@@ -9585,11 +10023,12 @@ class Estimate {
     this.acceptedByEmail,
     this.acceptedIp,
     this.acceptedUserAgent,
+    this.signatureKind,
+    this.signatureStrokes,
     this.introduction,
     this.depositPercent,
     this.startProject,
     this.projectBillingType,
-    this.publicToken,
     this.publicLinkEnabled,
     this.notes,
     this.terms,
@@ -9606,7 +10045,7 @@ class Estimate {
     opportunity: _object(json['opportunity'], OpportunityMinimal.fromJson),
     convertedToInvoice: _object(
       json['converted_to_invoice'],
-      InvoiceList.fromJson,
+      EstimateInvoiceRef.fromJson,
     ),
     project: _string(json['project']),
     depositInvoice: _string(json['deposit_invoice']),
@@ -9650,11 +10089,12 @@ class Estimate {
     acceptedByEmail: _string(json['accepted_by_email']),
     acceptedIp: _string(json['accepted_ip']),
     acceptedUserAgent: _string(json['accepted_user_agent']),
+    signatureKind: _string(json['signature_kind']),
+    signatureStrokes: _any(json['signature_strokes']),
     introduction: _string(json['introduction']),
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
     projectBillingType: _string(json['project_billing_type']),
-    publicToken: _string(json['public_token']),
     publicLinkEnabled: _bool(json['public_link_enabled']),
     notes: _string(json['notes']),
     terms: _string(json['terms']),
@@ -9669,7 +10109,7 @@ class Estimate {
   final AccountPicker? account;
   final ContactPicker? contact;
   final OpportunityMinimal? opportunity;
-  final InvoiceList? convertedToInvoice;
+  final EstimateInvoiceRef? convertedToInvoice;
   final String? project;
   final String? depositInvoice;
   final List<EstimateLineItem>? lineItems;
@@ -9709,11 +10149,12 @@ class Estimate {
   final String? acceptedByEmail;
   final String? acceptedIp;
   final String? acceptedUserAgent;
+  final String? signatureKind;
+  final Object? signatureStrokes;
   final String? introduction;
   final String? depositPercent;
   final bool? startProject;
   final String? projectBillingType;
-  final String? publicToken;
   final bool? publicLinkEnabled;
   final String? notes;
   final String? terms;
@@ -9978,6 +10419,22 @@ class EstimateDetail {
   final List<CustomFieldDefinition>? customFieldDefinitions;
 }
 
+class EstimateInvoiceRef {
+  const EstimateInvoiceRef(this.json, {this.id, this.invoiceNumber});
+
+  factory EstimateInvoiceRef.fromJson(Map<String, dynamic> json) =>
+      EstimateInvoiceRef(
+        json,
+        id: _string(json['id']),
+        invoiceNumber: _string(json['invoice_number']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? invoiceNumber;
+}
+
 class EstimateLineItem {
   const EstimateLineItem(
     this.json, {
@@ -10067,6 +10524,9 @@ class EstimateList {
     this.depositInvoice,
     this.deposit,
     this.approval,
+    this.acceptedAt,
+    this.acceptedByName,
+    this.signatureKind,
     this.createdAt,
   });
 
@@ -10099,6 +10559,9 @@ class EstimateList {
     depositInvoice: _object(json['deposit_invoice'], DepositInvoice.fromJson),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
     approval: _object(json['approval'], EstimateStanding.fromJson),
+    acceptedAt: _string(json['accepted_at']),
+    acceptedByName: _string(json['accepted_by_name']),
+    signatureKind: _string(json['signature_kind']),
     createdAt: _string(json['created_at']),
   );
 
@@ -10128,6 +10591,9 @@ class EstimateList {
   final DepositInvoice? depositInvoice;
   final EstimateDeposit? deposit;
   final EstimateStanding? approval;
+  final String? acceptedAt;
+  final String? acceptedByName;
+  final String? signatureKind;
   final String? createdAt;
 }
 
@@ -10264,6 +10730,31 @@ class EstimateStandingRule {
   final String? name;
   final String? state;
   final String? reason;
+}
+
+class FilledEmail {
+  const FilledEmail(
+    this.json, {
+    this.to,
+    this.subject,
+    this.body,
+    this.missing,
+  });
+
+  factory FilledEmail.fromJson(Map<String, dynamic> json) => FilledEmail(
+    json,
+    to: _string(json['to']),
+    subject: _string(json['subject']),
+    body: _string(json['body']),
+    missing: _list(json['missing'], _string),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? to;
+  final String? subject;
+  final String? body;
+  final List<String>? missing;
 }
 
 class Forecast {
@@ -14504,6 +14995,25 @@ class MainTask {
   final String? title;
 }
 
+class McpReply {
+  const McpReply(this.json, {this.jsonrpc, this.id, this.result, this.error});
+
+  factory McpReply.fromJson(Map<String, dynamic> json) => McpReply(
+    json,
+    jsonrpc: _string(json['jsonrpc']),
+    id: _any(json['id']),
+    result: _json(json['result']),
+    error: _json(json['error']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? jsonrpc;
+  final Object? id;
+  final Map<String, dynamic>? result;
+  final Map<String, dynamic>? error;
+}
+
 class MergeResponse {
   const MergeResponse(this.json, {this.error, this.message, this.id});
 
@@ -14877,6 +15387,7 @@ class OpportunityDetailResponse {
     this.usersMention,
     this.customFieldDefinitions,
     this.canDelete,
+    this.steps,
   });
 
   factory OpportunityDetailResponse.fromJson(Map<String, dynamic> json) =>
@@ -14906,6 +15417,7 @@ class OpportunityDetailResponse {
           (v) => _object(v, CustomFieldDefinition.fromJson),
         ),
         canDelete: _bool(json['can_delete']),
+        steps: _list(json['steps'], (v) => _object(v, DealStep.fromJson)),
       );
 
   /// The object as received, for handing it to its own model.
@@ -14922,6 +15434,7 @@ class OpportunityDetailResponse {
   final List<OpportunityMentionUser>? usersMention;
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
+  final List<DealStep>? steps;
 }
 
 class OpportunityKanbanCard {
@@ -17807,6 +18320,7 @@ class PublicEstimate {
     this.expiryDate,
     this.clientAddress,
     this.deposit,
+    this.acceptance,
   });
 
   factory PublicEstimate.fromJson(Map<String, dynamic> json) => PublicEstimate(
@@ -17841,6 +18355,7 @@ class PublicEstimate {
       PublicEstimateAddress.fromJson,
     ),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
+    acceptance: _object(json['acceptance'], PublicEstimateAcceptance.fromJson),
   );
 
   /// The object as received, for handing it to its own model.
@@ -17869,6 +18384,36 @@ class PublicEstimate {
   final String? expiryDate;
   final PublicEstimateAddress? clientAddress;
   final EstimateDeposit? deposit;
+  final PublicEstimateAcceptance? acceptance;
+}
+
+class PublicEstimateAcceptance {
+  const PublicEstimateAcceptance(
+    this.json, {
+    this.name,
+    this.acceptedAt,
+    this.signatureKind,
+    this.signatureStrokes,
+  });
+
+  factory PublicEstimateAcceptance.fromJson(Map<String, dynamic> json) =>
+      PublicEstimateAcceptance(
+        json,
+        name: _string(json['name']),
+        acceptedAt: _string(json['accepted_at']),
+        signatureKind: _string(json['signature_kind']),
+        signatureStrokes: _list(
+          json['signature_strokes'],
+          (v) => _list(v, _int),
+        ),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? name;
+  final String? acceptedAt;
+  final String? signatureKind;
+  final List<List<int>>? signatureStrokes;
 }
 
 class PublicEstimateAddress {
@@ -18708,6 +19253,249 @@ class ReopenPolicyWithStats {
   final double? medianDaysToReply;
 }
 
+class ReportAmountOption {
+  const ReportAmountOption(this.json, {this.key, this.label});
+
+  factory ReportAmountOption.fromJson(Map<String, dynamic> json) =>
+      ReportAmountOption(
+        json,
+        key: _string(json['key']),
+        label: _string(json['label']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? key;
+  final String? label;
+}
+
+class ReportDashboard {
+  const ReportDashboard(
+    this.json, {
+    this.id,
+    this.name,
+    this.reports,
+    this.isShared,
+    this.ownerName,
+    this.isMine,
+    this.canDelete,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory ReportDashboard.fromJson(Map<String, dynamic> json) =>
+      ReportDashboard(
+        json,
+        id: _string(json['id']),
+        name: _string(json['name']),
+        reports: _list(
+          json['reports'],
+          (v) => _object(v, SavedReport.fromJson),
+        ),
+        isShared: _bool(json['is_shared']),
+        ownerName: _string(json['owner_name']),
+        isMine: _bool(json['is_mine']),
+        canDelete: _bool(json['can_delete']),
+        createdAt: _string(json['created_at']),
+        updatedAt: _string(json['updated_at']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final List<SavedReport>? reports;
+  final bool? isShared;
+  final String? ownerName;
+  final bool? isMine;
+  final bool? canDelete;
+  final String? createdAt;
+  final String? updatedAt;
+}
+
+class ReportDashboardListResponse {
+  const ReportDashboardListResponse(
+    this.json, {
+    this.dashboards,
+    this.limit,
+    this.reportLimit,
+  });
+
+  factory ReportDashboardListResponse.fromJson(Map<String, dynamic> json) =>
+      ReportDashboardListResponse(
+        json,
+        dashboards: _list(
+          json['dashboards'],
+          (v) => _object(v, ReportDashboard.fromJson),
+        ),
+        limit: _int(json['limit']),
+        reportLimit: _int(json['report_limit']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ReportDashboard>? dashboards;
+  final int? limit;
+  final int? reportLimit;
+}
+
+class ReportData {
+  const ReportData(
+    this.json, {
+    this.groups,
+    this.measure,
+    this.measureLabel,
+    this.rows,
+    this.totals,
+    this.overlapping,
+    this.withoutAmount,
+    this.truncated,
+  });
+
+  factory ReportData.fromJson(Map<String, dynamic> json) => ReportData(
+    json,
+    groups: _list(json['groups'], (v) => _object(v, ReportGroup.fromJson)),
+    measure: _string(json['measure']),
+    measureLabel: _string(json['measure_label']),
+    rows: _list(json['rows'], (v) => _object(v, ReportRow.fromJson)),
+    totals: _list(json['totals'], (v) => _object(v, Figure.fromJson)),
+    overlapping: _bool(json['overlapping']),
+    withoutAmount: _int(json['without_amount']),
+    truncated: _bool(json['truncated']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ReportGroup>? groups;
+  final String? measure;
+  final String? measureLabel;
+  final List<ReportRow>? rows;
+  final List<Figure>? totals;
+  final bool? overlapping;
+  final int? withoutAmount;
+  final bool? truncated;
+}
+
+class ReportGroup {
+  const ReportGroup(this.json, {this.key, this.label});
+
+  factory ReportGroup.fromJson(Map<String, dynamic> json) => ReportGroup(
+    json,
+    key: _string(json['key']),
+    label: _string(json['label']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? key;
+  final String? label;
+}
+
+class ReportGroupOption {
+  const ReportGroupOption(
+    this.json, {
+    this.key,
+    this.label,
+    this.overlapping,
+    this.month,
+  });
+
+  factory ReportGroupOption.fromJson(Map<String, dynamic> json) =>
+      ReportGroupOption(
+        json,
+        key: _string(json['key']),
+        label: _string(json['label']),
+        overlapping: _bool(json['overlapping']),
+        month: _bool(json['month']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? key;
+  final String? label;
+  final bool? overlapping;
+  final bool? month;
+}
+
+class ReportGroupValue {
+  const ReportGroupValue(this.json, {this.value, this.label});
+
+  factory ReportGroupValue.fromJson(Map<String, dynamic> json) =>
+      ReportGroupValue(
+        json,
+        value: _string(json['value']),
+        label: _string(json['label']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? value;
+  final String? label;
+}
+
+class ReportList {
+  const ReportList(
+    this.json, {
+    this.module,
+    this.label,
+    this.groupBy,
+    this.amounts,
+  });
+
+  factory ReportList.fromJson(Map<String, dynamic> json) => ReportList(
+    json,
+    module: _string(json['module']),
+    label: _string(json['label']),
+    groupBy: _list(
+      json['group_by'],
+      (v) => _object(v, ReportGroupOption.fromJson),
+    ),
+    amounts: _list(
+      json['amounts'],
+      (v) => _object(v, ReportAmountOption.fromJson),
+    ),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? module;
+  final String? label;
+  final List<ReportGroupOption>? groupBy;
+  final List<ReportAmountOption>? amounts;
+}
+
+class ReportListResponse {
+  const ReportListResponse(this.json, {this.reports, this.limit});
+
+  factory ReportListResponse.fromJson(Map<String, dynamic> json) =>
+      ReportListResponse(
+        json,
+        reports: _list(
+          json['reports'],
+          (v) => _object(v, SavedReport.fromJson),
+        ),
+        limit: _int(json['limit']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<SavedReport>? reports;
+  final int? limit;
+}
+
+class ReportOptions {
+  const ReportOptions(this.json, {this.lists});
+
+  factory ReportOptions.fromJson(Map<String, dynamic> json) => ReportOptions(
+    json,
+    lists: _list(json['lists'], (v) => _object(v, ReportList.fromJson)),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final List<ReportList>? lists;
+}
+
 class RevenuePeriod {
   const RevenuePeriod(
     this.json, {
@@ -18856,6 +19644,7 @@ class RoutingRule {
     this.isActive,
     this.conditions,
     this.strategy,
+    this.maxOpenTickets,
     this.stopProcessing,
     this.targetAssignees,
     this.targetTeam,
@@ -18871,6 +19660,7 @@ class RoutingRule {
     isActive: _bool(json['is_active']),
     conditions: _list(json['conditions'], _json),
     strategy: _string(json['strategy']),
+    maxOpenTickets: _int(json['max_open_tickets']),
     stopProcessing: _bool(json['stop_processing']),
     targetAssignees: _list(
       json['target_assignees'],
@@ -18889,6 +19679,7 @@ class RoutingRule {
   final bool? isActive;
   final List<Map<String, dynamic>>? conditions;
   final String? strategy;
+  final int? maxOpenTickets;
   final bool? stopProcessing;
   final List<Profile>? targetAssignees;
   final Teams? targetTeam;
@@ -18940,6 +19731,7 @@ class RoutingRuleListRow {
     this.isActive,
     this.conditions,
     this.strategy,
+    this.maxOpenTickets,
     this.stopProcessing,
     this.targetAssignees,
     this.targetTeam,
@@ -18958,6 +19750,7 @@ class RoutingRuleListRow {
         isActive: _bool(json['is_active']),
         conditions: _list(json['conditions'], _json),
         strategy: _string(json['strategy']),
+        maxOpenTickets: _int(json['max_open_tickets']),
         stopProcessing: _bool(json['stop_processing']),
         targetAssignees: _list(
           json['target_assignees'],
@@ -18978,6 +19771,7 @@ class RoutingRuleListRow {
   final bool? isActive;
   final List<Map<String, dynamic>>? conditions;
   final String? strategy;
+  final int? maxOpenTickets;
   final bool? stopProcessing;
   final List<Profile>? targetAssignees;
   final Teams? targetTeam;
@@ -19549,6 +20343,61 @@ class SalesGoalTeam {
   final Map<String, dynamic> json;
   final String? id;
   final String? name;
+}
+
+class SavedReport {
+  const SavedReport(
+    this.json, {
+    this.id,
+    this.name,
+    this.module,
+    this.filters,
+    this.groupBy,
+    this.measure,
+    this.amountField,
+    this.display,
+    this.isShared,
+    this.ownerName,
+    this.isMine,
+    this.canDelete,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  factory SavedReport.fromJson(Map<String, dynamic> json) => SavedReport(
+    json,
+    id: _string(json['id']),
+    name: _string(json['name']),
+    module: _string(json['module']),
+    filters: _map(json['filters'], (v) => _list(v, _string)),
+    groupBy: _list(json['group_by'], _string),
+    measure: _string(json['measure']),
+    amountField: _string(json['amount_field']),
+    display: _string(json['display']),
+    isShared: _bool(json['is_shared']),
+    ownerName: _string(json['owner_name']),
+    isMine: _bool(json['is_mine']),
+    canDelete: _bool(json['can_delete']),
+    createdAt: _string(json['created_at']),
+    updatedAt: _string(json['updated_at']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? name;
+  final String? module;
+  final Map<String, List<String>>? filters;
+  final List<String>? groupBy;
+  final String? measure;
+  final String? amountField;
+  final String? display;
+  final bool? isShared;
+  final String? ownerName;
+  final bool? isMine;
+  final bool? canDelete;
+  final String? createdAt;
+  final String? updatedAt;
 }
 
 class SavedView {
@@ -20133,6 +20982,18 @@ class StageAgingConfigUpdateResponse {
   final bool? error;
   final String? message;
   final List<StageAgingConfig>? configs;
+}
+
+class StageStep {
+  const StageStep(this.json, {this.id, this.label});
+
+  factory StageStep.fromJson(Map<String, dynamic> json) =>
+      StageStep(json, id: _string(json['id']), label: _string(json['label']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? label;
 }
 
 class StatementAccount {
@@ -22891,6 +23752,23 @@ class WebhookRotateSecretResponse {
   final String? secretHint;
 }
 
+class Figure {
+  const Figure(this.json, {this.currency, this.count, this.value});
+
+  factory Figure.fromJson(Map<String, dynamic> json) => Figure(
+    json,
+    currency: _string(json['currency']),
+    count: _int(json['count']),
+    value: _string(json['value']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? currency;
+  final int? count;
+  final String? value;
+}
+
 class KanbanLineItem {
   const KanbanLineItem(
     this.json, {
@@ -22920,6 +23798,31 @@ class KanbanLineItem {
   final String? unitPrice;
   final String? discountType;
   final String? discountValue;
+}
+
+class ReportRow {
+  const ReportRow(
+    this.json, {
+    this.currency,
+    this.count,
+    this.value,
+    this.groups,
+  });
+
+  factory ReportRow.fromJson(Map<String, dynamic> json) => ReportRow(
+    json,
+    currency: _string(json['currency']),
+    count: _int(json['count']),
+    value: _string(json['value']),
+    groups: _list(json['groups'], (v) => _object(v, ReportGroupValue.fromJson)),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? currency;
+  final int? count;
+  final String? value;
+  final List<ReportGroupValue>? groups;
 }
 
 String? _string(Object? v) => v is String ? v : (v is num ? '$v' : null);

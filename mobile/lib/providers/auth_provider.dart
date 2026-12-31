@@ -16,6 +16,8 @@ import 'dashboard_provider.dart';
 import 'deal_pipelines_provider.dart';
 import 'deals_provider.dart';
 import 'documents_provider.dart';
+import 'email_log_provider.dart';
+import 'email_templates_provider.dart';
 import 'goals_provider.dart';
 import 'help_center_provider.dart';
 import 'estimate_approvals_provider.dart';
@@ -421,6 +423,8 @@ class AuthNotifier extends Notifier<AuthState> {
     ref.invalidate(teamProvider);
     ref.invalidate(customFieldsProvider);
     ref.invalidate(tagSettingsProvider);
+    ref.invalidate(emailLogProvider);
+    ref.invalidate(emailTemplatesProvider);
     ref.invalidate(macrosProvider);
     ref.invalidate(activeMacrosProvider);
     ref.invalidate(routingRulesProvider);

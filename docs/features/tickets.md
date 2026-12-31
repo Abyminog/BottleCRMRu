@@ -118,6 +118,12 @@ backreferences or lookarounds). Supported strategies:
   tickets (`_least_busy`).
 - `by_team`: adds `target_team` to `case.teams`.
 
+`max_open_tickets` (1 to 1,000, `null` for no limit) passes over anyone who already has that many
+active, non-terminal tickets, whatever rule assigned them. In a rotation, the next person with room
+takes the ticket. When everyone picked is at the limit the ticket stays unassigned, and the
+`ROUTED` activity row gives the reason `all_full`. A team is not limited. On the web and the phone
+this is **Most open tickets each** in the rule's form.
+
 By default `stop_processing` is `true`, so evaluation stops at the first match. Every matched rule
 writes a `ROUTED` activity row even when its target pool is empty. Admins can dry-run routing
 against an existing ticket without mutating state via `POST /api/cases/routing-rules/<id>/test/`
@@ -171,7 +177,8 @@ against an existing ticket without mutating state via `POST /api/cases/routing-r
   members) adds the person as a watcher (`subscribed_via="mention"`) and creates a `case.mentioned`
   in-app notification, throttled to one per recipient and ticket every 60 seconds
   (`MENTION_RATE_LIMIT_SECONDS`). Other active watchers receive `case.commented`, excluding the
-  author and anyone just mentioned. Anyone who can open a ticket (except app members, `403`) can
+  author and anyone just mentioned. A mention in a customer's portal reply adds no watcher and only
+  tells people who can already open the ticket. Anyone who can open a ticket (except app members, `403`) can
   watch or unwatch it manually (`WatchView` in `backend/cases/watcher_views.py`).
 - **Saved replies (macros)**: `backend/macros/views.py` and `backend/macros/render.py`. `org`
   macros are usable by everyone and managed by admins; `personal` macros are private to their
@@ -410,8 +417,10 @@ descendant, or any ticket in the cascade requires an ungranted approval, nothing
 Customers sign in per org at `/api/portal/login/<org_id>/request/` and `.../verify/` using a
 6-digit emailed code (10-minute expiry, burned after 5 wrong guesses) to receive a 24-hour
 `typ: "portal"` bearer token with no refresh token ([Customer portal (API)](../api/customer-portal.md)).
-Portal tokens are rejected outside `/api/portal/` with `403`, and deactivating the `Contact`
-invalidates active tokens on the next request.
+Portal tokens are rejected outside `/api/portal/` with `403`, and deactivating the `Contact` or
+changing their email invalidates active tokens on the next request. Because the email opens the
+contact's tickets, only an admin can change it, or merge the contact, while the contact has a ticket
+the person editing cannot open.
 
 Portal contacts see only active tickets they are named on (`PortalBaseView._my_cases` in
 `backend/cases/portal_views.py`, contact-scoped rather than account-scoped). They can create
@@ -469,7 +478,7 @@ with an active profile in the org):
 | Approve or reject an approval | In the rule's approver pool and **not** the requester (no admin exception) | `ApprovalApproveView`, `ApprovalRejectView` (`backend/cases/approval_views.py`) |
 | Cancel (withdraw) an approval | Requester or org admin | `Approval.can_be_cancelled_by` (`backend/cases/approvals.py`) |
 | View, edit, stop, or delete time entries | Owner or org admin (stopping your own timer does not re-check ticket write access) | `_visible_entry_qs`, `TimeEntryDetailView`, `TimeEntryStopView` (`backend/cases/time_views.py`) |
-| Bill ticket time to an invoice | Org admin only | `InvoiceFromTimeEntriesView` (`backend/invoices/api_views.py`) |
+| Bill ticket time to an invoice | Org admin only | `InvoiceFromTimeEntriesView` (`backend/invoices/api_views/billing.py`) |
 | CSV import | Org admin or member with `has_sales_access` | `can_mass_import` (`backend/common/permissions.py`) |
 | Service analytics dashboard (`/tickets/analytics`) | Org admin only (individual metric endpoints narrow members to `visible_cases_qs`) | `AnalyticsServiceView`, `_filtered_qs` (`backend/cases/analytics_views.py`) |
 | Ticket configuration (pipelines, stages, routing rules, escalation policies, approval rules, reopen policy, business hours, mailboxes, org macros) | Writes require a human org admin (`may_configure`, excluding app members); reads are open to org members except `ReopenPolicyView.get` (admin-only) and admin-only fields on `InboundMailbox` (`topic_arn`, `has_webhook_secret`). `RoutingRuleTestView.post` requires `is_org_admin` | `may_configure` (`backend/common/permissions.py`), respective views |

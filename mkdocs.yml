@@ -62,10 +62,15 @@ nav:
       - Team: features/team.md
       - Industry apps: features/industry-apps.md
       - Private apps: features/private-apps.md
+      - Leads: features/leads.md
       - Pipeline: features/pipeline.md
       - Contacts and Accounts: features/contacts-and-accounts.md
+      - Merging duplicates: features/merging-duplicates.md
+      - Email templates: features/email-templates.md
+      - Email log: features/email-log.md
       - Goals: features/goals.md
       - Saved views: features/saved-views.md
+      - Reports: features/reports.md
       - Tasks: features/tasks.md
       - Notifications: features/notifications.md
       - Morning email: features/morning-email.md
@@ -80,6 +85,7 @@ nav:
       - Estimates and Recurring Invoices: features/estimates-and-recurring-invoices.md
       - Timesheet: features/timesheet.md
       - Managers: features/managers.md
+      - Custom fields: features/custom-fields.md
       - Calculated fields: features/calculated-fields.md
       - Deleting an account: features/deleting-an-account.md
   - Self-hosting:
@@ -113,6 +119,8 @@ nav:
       - Personal data: api/personal-data.md
       - Accounts: api/accounts.md
       - Contacts: api/contacts.md
+      - Email templates: api/email-templates.md
+      - Email log: api/email-log.md
       - Opportunities: api/opportunities.md
       - Cases: api/cases.md
       - Macros: api/macros.md
@@ -120,6 +128,7 @@ nav:
       - Invoices and estimates: api/invoices.md
       - CSV exports: api/exports.md
       - Saved views: api/saved-views.md
+      - Reports: api/reports.md
       - Security audit log: api/audit-log.md
       - Customer portal: api/customer-portal.md
       - Endpoint index: api/endpoint-index.md

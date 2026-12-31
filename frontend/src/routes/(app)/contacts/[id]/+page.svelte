@@ -32,6 +32,8 @@
   import Avatar from '#lib/v2/components/Avatar.svelte';
   import DuplicatesPanel from '#lib/v2/components/DuplicatesPanel.svelte';
   import ConfirmAction from '#lib/v2/components/ConfirmAction.svelte';
+  import EmailMenu from '#lib/v2/components/EmailMenu.svelte';
+  import { mailtoHref } from '#lib/v2/email-templates.js';
   import LogActivity from '#lib/v2/components/LogActivity.svelte';
   import InteractionIcon from '#lib/v2/components/InteractionIcon.svelte';
   import {
@@ -55,7 +57,6 @@
   import { enhance } from '#lib/enhance.js';
   import {
     ChevronRight,
-    Mail,
     MessageCircle,
     Phone,
     PhoneOff,
@@ -253,9 +254,12 @@
   {/snippet}
   {#snippet actions()}
     {#if contact.email}
-      <a class="v2-btn" href="mailto:{contact.email}">
-        <Mail /><span class="v2-word-wide">Email</span>
-      </a>
+      <EmailMenu
+        email={contact.email}
+        templates={data.emailTemplates.templates}
+        logAddress={data.emailTemplates.logAddress}
+        onopen={() => startLog('email')}
+      />
     {/if}
     {#if contact.do_not_call}
       <!-- Disabled rather than removed: the reason has to stay visible, or
@@ -686,7 +690,13 @@
       {/if}
       <dt>Email</dt>
       <dd style="font-size:var(--v2-text-sm);word-break:break-all">
-        {#if contact.email}<a href="mailto:{contact.email}" style="color:inherit">
+        {#if contact.email}<a
+            href={mailtoHref(
+              { to: contact.email, subject: '', body: '' },
+              data.emailTemplates.logAddress
+            )}
+            style="color:inherit"
+          >
             {contact.email}
           </a>{:else}Not recorded{/if}
       </dd>

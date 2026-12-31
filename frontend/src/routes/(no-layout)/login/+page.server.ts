@@ -238,14 +238,28 @@ export const actions: Actions = {
         return { login, changing, error: 'Enter the same new password twice.' };
       }
       try {
-        const response = await axios.post(
+        const response = await axios.post<
+          Schemas['MagicLinkVerifyCodeResponse'] | Schemas['LocalPasswordRequired']
+        >(
           `${publicEnv.PUBLIC_DJANGO_API_URL}/api/auth/local/`,
           { login, password, ...(changing ? { new_password: newPassword } : {}) },
           { headers: relayHeaders({ getClientAddress, request }), timeout: 10000, maxRedirects: 0 }
         );
-        if (response.status === 202) return { changing: true, login };
-        const { access_token, refresh_token } = response.data;
-        if (!access_token || !refresh_token) return { error: 'Sign-in unavailable.' };
+        const { status, data } = response;
+        if (status === 202 && 'change_required' in data && data.change_required === true) {
+          return { changing: true, login };
+        }
+        if (
+          status !== 200 ||
+          !('access_token' in data) ||
+          typeof data.access_token !== 'string' ||
+          !data.access_token ||
+          typeof data.refresh_token !== 'string' ||
+          !data.refresh_token
+        ) {
+          return { error: 'Sign-in unavailable.' };
+        }
+        const { access_token, refresh_token } = data;
         cookies.delete('org', { path: '/' });
         cookies.set('jwt_access', access_token, getCookieOptions(3600));
         cookies.set('jwt_refresh', refresh_token, getCookieOptions(14 * 86400));

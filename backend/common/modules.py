@@ -152,7 +152,13 @@ _LEADS = (
     "LeadIntakeEvent",
     "AdSpend",
 )
-_DEALS = ("DealPipeline", "DealStage", "Opportunity", "OpportunityLineItem")
+_DEALS = (
+    "DealPipeline",
+    "DealStage",
+    "DealStepDone",
+    "Opportunity",
+    "OpportunityLineItem",
+)
 _TASKS = (
     "Board",
     "BoardMember",
@@ -344,6 +350,8 @@ NAMESPACE_MODULES: dict[str, Requires] = {
     "api_accounts": CORE,
     "api_contacts": CORE,
     "api_webforms": CORE,
+    # Filling one in for a lead is checked against Leads in the view.
+    "api_email_templates": CORE,
     "api_webhooks": CORE,
     "api_automation": CORE,
     # Each request is checked against its record's module in the view.
@@ -395,11 +403,15 @@ ROUTE_MODULES: dict[str, Requires] = {
     "api/custom-fields/": CORE,
     "api/dashboard/": CORE,
     "api/devices/": CORE,
+    # Each MCP tool answers for its own modules, as its endpoint does.
+    "api/mcp/": CORE,
     "api/notifications/": CORE,
     "api/org/": CORE,
     "api/packs/": CORE,
     "api/profile/": CORE,
     "api/recycle-bin/": CORE,
+    # Each report is checked against its list's module in the view.
+    "api/reports/": CORE,
     "api/saved-views/": CORE,
     "api/search/": CORE,
     "api/tags/": CORE,

@@ -47,6 +47,7 @@ ORG_SCOPED_TABLES = [
     # opportunity/0021 folded it in and dropped it.
     "opportunity_pipeline",
     "opportunity_pipeline_stage",
+    "opportunity_step_done",
     "case",  # Note: singular
     "task",
     "invoice",
@@ -136,6 +137,7 @@ ORG_SCOPED_TABLES = [
     # migration; this entry registers the table with the central status
     # tooling (manage_rls --status, audit verifications).
     "macro",
+    "email_template",
     # CSAT surveys (Tier 2 csat).
     "csat_survey",
     # Time tracking (Tier 3 time-tracking).
@@ -179,6 +181,10 @@ ORG_SCOPED_TABLES = [
     # Saved list views (G29). Private to one profile as well; the views filter
     # on it, this keeps another org's rows out even if one forgets.
     "saved_view",
+    # Saved reports. Private or shared within the org; the views decide which.
+    "saved_report",
+    # Dashboards made of them, under the same rule.
+    "report_dashboard",
     # Programmatic API access
     # NOTE: personal_access_token is intentionally NOT RLS-protected. It is an
     # auth-bootstrap table (looked up by token_hash before any tenant context

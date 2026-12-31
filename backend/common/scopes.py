@@ -22,7 +22,8 @@ THE GRAMMAR
     anything in the body. A path in ``CROSS_RESOURCE_PATHS`` acts on a second
     resource's records and needs that resource's scope as well. An endpoint that
     only lists another module's records beside its own leaves them out instead,
-    see ``common.token_access``.
+    see ``common.token_access``. ``MCP_PATH`` needs no scope to call: every
+    request to it is a POST, and each tool behind it checks its own.
 
 ``write`` does NOT imply ``read``. A token that may create leads but not list
 them is a coherent thing to want, and a scope whose name understates what it
@@ -78,11 +79,16 @@ API_RESOURCES = frozenset(
         # scope reaches it, the whole root is in CREDENTIAL_PATHS below.
         "devices",
         "documents",
+        # Filling one in also needs `read` on the lead or contact, which the
+        # view asks for.
+        "email-templates",
         # Calls, meetings and messages logged on a record, and enquiries.
         "interactions",
         "invoices",
         "leads",
         "macros",
+        # The MCP endpoint. Listed to match the URLconf: see MCP_PATH.
+        "mcp",
         "notifications",
         "opportunities",
         "org",
@@ -101,6 +107,9 @@ API_RESOURCES = frozenset(
         "public",
         # Deleted records. Listed to match the URLconf: see CREDENTIAL_PATHS.
         "recycle-bin",
+        # Saved reports. Running one also needs `read` on the list it counts,
+        # which only the report itself names, so the view asks for that.
+        "reports",
         # A profile's own saved list filters (G29).
         "saved-views",
         "schema",
@@ -147,6 +156,8 @@ READ_ONLY_POST_PATHS = frozenset(
         "/api/leads/duplicates/",
         "/api/contacts/duplicates/",
         "/api/accounts/duplicates/",
+        # Works out a report that is not saved yet, and saves nothing.
+        "/api/reports/preview/",
     }
 )
 
@@ -174,6 +185,9 @@ CROSS_RESOURCE_PATHS = (
     # Marks the entries as billed, so it is a write to them.
     (re.compile(r"/api/invoices/from-time-entries/"), "time-entries:write"),
     (re.compile(r"/api/projects/from-deal/[^/]+/"), "opportunities:read"),
+    # Links deals to companies and contacts by name, and adds missing companies.
+    (re.compile(r"/api/opportunities/import/(preview|commit)/"), "accounts:{action}"),
+    (re.compile(r"/api/opportunities/import/(preview|commit)/"), "contacts:read"),
     (
         re.compile(r"/api/projects/[^/]+/(invoice-amount|retainer/bill)/"),
         "invoices:write",
@@ -186,6 +200,10 @@ CROSS_RESOURCE_PATHS = (
         "time-entries:{action}",
     ),
 )
+
+# Reached with any usable token. What a call may do is decided per tool
+# (`common.mcp_tools`), since the path and method are the same for all of them.
+MCP_PATH = "/api/mcp/"
 
 # Read or write access to a credential, from a credential. See the module
 # docstring: no scope opens these, and neither does an empty scope list.
@@ -210,6 +228,9 @@ CREDENTIAL_PATHS = (
     # tasks with no other check, and it keeps working after the token that
     # minted it is revoked. Managed from a signed-in session only.
     "/api/profile/calendar-feed/",
+    # An email log address keeps writing to the member's records after the
+    # token that made it is revoked. Managed from a signed-in session only.
+    "/api/profile/email-log/",
     # A registered phone receives the member's lead alerts, names included,
     # and keeps receiving them after the token that registered it is revoked.
     # Registered from the signed-in phone app only.
@@ -309,6 +330,8 @@ def action_for(method, path):
 
 def required_scopes(method, path):
     """Every scope this request needs, or ``None`` when no scope can match it."""
+    if path == MCP_PATH:
+        return []
     resource = resource_for_path(path)
     if resource is None:
         return None
@@ -397,7 +420,7 @@ def check_request(scopes, method, path):
         return denial
     if not scopes_allow(scopes, method, path):
         needed = required_scopes(method, path)
-        if needed is None:
+        if not needed:
             action = action_for(method, path)
             return f"This token is not scoped for {action} access to this endpoint."
         # `scopes_allow` refused, so some needed scope is missing, or every

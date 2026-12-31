@@ -41,6 +41,7 @@ from common.views.document_views import (
     DocumentDownloadView,
     DocumentListView,
 )
+from common.views.email_log_views import EmailLogAddressView
 from common.views.history_views import RecordHistoryView
 from common.views.module_views import OrgModulesView
 from common.views.notification_views import (
@@ -72,6 +73,18 @@ from common.views.recycle_bin_views import (
     RecycleBinDetailView,
     RecycleBinListView,
     RecycleBinRestoreView,
+)
+from common.views.report_dashboard_views import (
+    ReportDashboardDetailView,
+    ReportDashboardListView,
+)
+from common.views.report_views import (
+    ReportDataView,
+    ReportDetailView,
+    ReportExportView,
+    ReportListView,
+    ReportOptionsView,
+    ReportPreviewView,
 )
 from common.views.saved_view_views import SavedViewDetailView, SavedViewListView
 from common.views.settings_views import DomainDetailView, DomainList
@@ -179,6 +192,8 @@ urlpatterns = [
     # Your own task calendar feed (G14). Session-only: on the credential
     # deny-list in common/scopes.py, because the feed URL is a credential.
     path("profile/calendar-feed/", CalendarFeedView.as_view(), name="calendar_feed"),
+    # Your private address that logs the email you copy to it. Session-only too.
+    path("profile/email-log/", EmailLogAddressView.as_view(), name="email_log"),
     # What a calendar app polls. Anonymous; the token in the path is the whole
     # credential. See common/views/calendar_feed_views.py.
     path(
@@ -261,6 +276,22 @@ urlpatterns = [
         name="notifications_detail",
     ),
     # A profile's own saved list filters (G29).
+    path("reports/", ReportListView.as_view(), name="report_list"),
+    path("reports/options/", ReportOptionsView.as_view(), name="report_options"),
+    path("reports/preview/", ReportPreviewView.as_view(), name="report_preview"),
+    path(
+        "reports/dashboards/",
+        ReportDashboardListView.as_view(),
+        name="report_dashboard_list",
+    ),
+    path(
+        "reports/dashboards/<uid:pk>/",
+        ReportDashboardDetailView.as_view(),
+        name="report_dashboard_detail",
+    ),
+    path("reports/<uid:pk>/", ReportDetailView.as_view(), name="report_detail"),
+    path("reports/<uid:pk>/data/", ReportDataView.as_view(), name="report_data"),
+    path("reports/<uid:pk>/export/", ReportExportView.as_view(), name="report_export"),
     path("saved-views/", SavedViewListView.as_view(), name="saved_view_list"),
     path(
         "saved-views/<uid:pk>/",

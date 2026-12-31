@@ -265,6 +265,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/import/commit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create every row that can be imported. */
+        post: operations["account_import_commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/import/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check a file without writing anything. */
+        post: operations["account_import_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activities/": {
         parameters: {
             query?: never;
@@ -2678,6 +2712,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/email-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["email_templates_retrieve"];
+        put?: never;
+        post: operations["email_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["email_templates_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["email_templates_partial_update"];
+        trace?: never;
+    };
     "/api/interactions/": {
         parameters: {
             query?: never;
@@ -4256,6 +4322,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The MCP endpoint for AI assistants. Takes one JSON-RPC message. */
+        post: operations["mcp_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/": {
         parameters: {
             query?: never;
@@ -4429,6 +4512,26 @@ export interface paths {
          *     stamps, and refuses on the same grounds.
          */
         patch: operations["opportunity_move"];
+        trace?: never;
+    };
+    "/api/opportunities/{id}/steps/{step_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description PUT whether one step of the deal's current stage is done. Whoever may
+         *     edit the deal may tick it.
+         */
+        put: operations["opportunities_step_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/opportunities/aging-config/": {
@@ -4708,6 +4811,40 @@ export interface paths {
         get: operations["opportunities_goals_leaderboard_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/import/commit/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Create every row that can be imported. */
+        post: operations["deal_import_commit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/opportunities/import/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Check a file without writing anything. */
+        post: operations["deal_import_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5308,6 +5445,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/profile/email-log/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["email_log_address"];
+        put?: never;
+        /** @description Make your address, or replace it. A replaced one stops working. */
+        post: operations["email_log_address_create"];
+        delete: operations["email_log_address_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/profile/tokens/": {
         parameters: {
             query?: never;
@@ -5822,6 +5976,135 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["recycle_bin_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_list"];
+        put?: never;
+        post: operations["reports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reports_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["reports_partial_update"];
+        trace?: never;
+    };
+    "/api/reports/{id}/data/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_data_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/{id}/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every group, not only the first `MAX_ROWS` the page shows. */
+        get: operations["reports_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/dashboards/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_dashboards_list"];
+        put?: never;
+        post: operations["reports_dashboards_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/dashboards/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_dashboards_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["reports_dashboards_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["reports_dashboards_partial_update"];
+        trace?: never;
+    };
+    "/api/reports/options/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reports_preview_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6851,6 +7134,34 @@ export interface components {
             status: string[];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+        };
+        AccountImportCommitResponse: {
+            error: boolean;
+            created: number;
+            ids: string[];
+            skipped?: components["schemas"]["ImportSkippedRow"][];
+            dropped?: components["schemas"]["ImportDropped"][];
+        };
+        AccountImportPreviewRequest: {
+            /** Format: binary */
+            file: string;
+            /** @description "auto" to guess, or JSON of column index to field name. */
+            mapping: string;
+        };
+        AccountImportPreviewResponse: {
+            valid: components["schemas"]["AccountImportRow"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            skipped: components["schemas"]["ImportSkippedRow"][];
+            dropped: components["schemas"]["ImportDropped"][];
+            summary: components["schemas"]["ImportMappedSummary"];
+        };
+        AccountImportRow: {
+            row: number;
+            name: string | null;
+            email: string | null;
+            phone: string | null;
+            city: string | null;
         };
         AccountListActive: {
             offset: number | null;
@@ -10061,9 +10372,10 @@ export interface components {
         /**
          * @description * `tickets` - Tickets
          *     * `leads` - Leads
+         *     * `log` - Email log
          * @enum {string}
          */
-        CreatesEnum: "tickets" | "leads";
+        CreatesEnum: "tickets" | "leads" | "log";
         CsatAggregateResponse: {
             /** Format: double */
             average: number | null;
@@ -10268,6 +10580,28 @@ export interface components {
             title: string | null;
             department: string | null;
         };
+        DealImportCommitResponse: {
+            error: boolean;
+            created: number;
+            ids: string[];
+            skipped?: components["schemas"]["ImportSkippedRow"][];
+            dropped?: components["schemas"]["ImportDropped"][];
+        };
+        DealImportPreviewResponse: {
+            valid: components["schemas"]["DealImportRow"][];
+            columns: components["schemas"]["ImportColumn"][];
+            fields: components["schemas"]["ImportField"][];
+            skipped: components["schemas"]["ImportSkippedRow"][];
+            dropped: components["schemas"]["ImportDropped"][];
+            summary: components["schemas"]["ImportMappedSummary"];
+        };
+        DealImportRow: {
+            row: number;
+            name: string | null;
+            company: string | null;
+            stage: string | null;
+            amount: string | null;
+        };
         /** @description A pipeline with its stages in board order. Only `name` is writable. */
         DealPipeline: {
             /** Format: uuid */
@@ -10299,6 +10633,7 @@ export interface components {
             kind: components["schemas"]["DealStageKindEnum"];
             expected_days: number | null;
             warning_days: number | null;
+            steps: components["schemas"]["StageStep"][];
         };
         /**
          * @description * `open` - open
@@ -10322,6 +10657,23 @@ export interface components {
             kind: components["schemas"]["DealStageKindEnum"];
             expected_days?: number | null;
             warning_days?: number | null;
+            steps?: components["schemas"]["StageStepRequest"][];
+        };
+        /** @description A step of the stage a deal is in, and whether it is done there. */
+        DealStep: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            done: boolean;
+            done_by: string;
+            /** Format: date-time */
+            done_at: string | null;
+        };
+        DealStepTickRequest: {
+            done: boolean;
+        };
+        DealStepsResponse: {
+            steps: components["schemas"]["DealStep"][];
         };
         /**
          * @description * `Question` - Question
@@ -10666,6 +11018,15 @@ export interface components {
          * @enum {string}
          */
         DiscountTypeEnum: "PERCENTAGE" | "FIXED";
+        /**
+         * @description * `table` - Table
+         *     * `bar` - Bar chart
+         *     * `line` - Line chart
+         *     * `pie` - Pie chart
+         *     * `number` - Number
+         * @enum {string}
+         */
+        DisplayEnum: "table" | "bar" | "line" | "pie" | "number";
         Document: {
             /** Format: uuid */
             readonly id: string;
@@ -10790,6 +11151,21 @@ export interface components {
         DuplicatesResponse: {
             duplicates: components["schemas"]["DuplicateHit"][];
         };
+        EmailLogAddressResponse: {
+            /** @description Whether this server can receive email for you. */
+            available: boolean;
+            address: string | null;
+            /** Format: date-time */
+            last_received_at: string | null;
+            /**
+             * @description Why the last email was not logged; null when it was.
+             *
+             *     * `not_owner` - not_owner
+             *     * `no_match` - no_match
+             *     * `other` - other
+             */
+            last_problem: (components["schemas"]["LastProblemEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
         /** @description Read-only view of an EmailMessage row, used by the case-detail feed. */
         EmailMessage: {
             /** Format: uuid */
@@ -10815,6 +11191,48 @@ export interface components {
             readonly drop_reason: string;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        EmailTemplate: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            subject: string;
+            body: string;
+            shared: boolean;
+            readonly can_edit: boolean;
+            readonly filled: components["schemas"]["FilledEmail"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        EmailTemplateField: {
+            token: string;
+            resolves: string;
+        };
+        EmailTemplateListResponse: {
+            results: components["schemas"]["EmailTemplate"][];
+            fields: components["schemas"]["EmailTemplateField"][];
+            can_share: boolean;
+            /** @description Your email log address, to copy (Bcc) on what you send. */
+            log_address: string | null;
+        };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        EmailTemplateRequest: {
+            name: string;
+            subject?: string;
+            body: string;
+            shared?: boolean;
         };
         EmailWriteRequest: {
             recipients: string[];
@@ -10934,7 +11352,7 @@ export interface components {
             readonly account: components["schemas"]["AccountPicker"] | null;
             readonly contact: components["schemas"]["ContactPicker"] | null;
             readonly opportunity: components["schemas"]["OpportunityMinimal"] | null;
-            readonly converted_to_invoice: components["schemas"]["InvoiceList"] | null;
+            readonly converted_to_invoice: components["schemas"]["EstimateInvoiceRef"] | null;
             /** Format: uuid */
             readonly project: string | null;
             /** Format: uuid */
@@ -10944,7 +11362,7 @@ export interface components {
             readonly assigned_to: components["schemas"]["Profile"][];
             readonly teams: components["schemas"]["Teams"][];
             readonly is_expired: boolean;
-            readonly public_url: string;
+            readonly public_url: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /**
@@ -11000,6 +11418,9 @@ export interface components {
             /** Accepted From IP */
             accepted_ip: string | null;
             accepted_user_agent: string;
+            /** Signature */
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
+            signature_strokes: unknown;
             introduction: string;
             /**
              * Deposit (%)
@@ -11009,7 +11430,6 @@ export interface components {
             /** Start a project when accepted */
             start_project: boolean;
             project_billing_type: components["schemas"]["ProjectBillingTypeEnum"];
-            public_token: string;
             public_link_enabled: boolean;
             notes: string;
             /** Terms & Conditions */
@@ -11171,6 +11591,11 @@ export interface components {
             estimate: components["schemas"]["Estimate"];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
         };
+        EstimateInvoiceRef: {
+            /** Format: uuid */
+            id: string;
+            invoice_number: string;
+        };
         /** @description Serializer for Estimate Line Items */
         EstimateLineItem: {
             /** Format: uuid */
@@ -11281,6 +11706,11 @@ export interface components {
             readonly deposit: components["schemas"]["EstimateDeposit"] | null;
             readonly approval: components["schemas"]["EstimateStanding"] | null;
             /** Format: date-time */
+            accepted_at: string | null;
+            accepted_by_name: string;
+            /** Signature */
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date-time */
             readonly created_at: string;
         };
         EstimateListDeal: {
@@ -11341,6 +11771,13 @@ export interface components {
          * @enum {string}
          */
         FieldTypeEnum: "text" | "textarea" | "number" | "dropdown" | "date" | "checkbox";
+        /** @description Response-only: a template filled in for the person asked about. */
+        FilledEmail: {
+            to: string;
+            subject: string;
+            body: string;
+            missing: string[];
+        };
         /**
          * @description * `notify` - Notify
          *     * `reassign` - Reassign
@@ -12447,6 +12884,12 @@ export interface components {
          */
         KanbanRelatedEntityTypeEnum: "account" | "lead" | "opportunity" | "case";
         /**
+         * @description * `drawn` - Drawn
+         *     * `typed` - Typed name
+         * @enum {string}
+         */
+        Kind4f6Enum: "drawn" | "typed";
+        /**
          * @description * `call` - Call
          *     * `meeting` - Meeting
          *     * `email` - Email
@@ -12456,6 +12899,13 @@ export interface components {
          * @enum {string}
          */
         KindD56Enum: "call" | "meeting" | "email" | "whatsapp" | "sms" | "enquiry";
+        /**
+         * @description * `not_owner` - not_owner
+         *     * `no_match` - no_match
+         *     * `other` - other
+         * @enum {string}
+         */
+        LastProblemEnum: "not_owner" | "no_match" | "other";
         Lead: {
             /** Format: uuid */
             readonly id: string;
@@ -13480,6 +13930,23 @@ export interface components {
          * @enum {string}
          */
         MatchEnum: "all" | "any";
+        McpReply: {
+            jsonrpc: string;
+            id: unknown;
+            result?: {
+                [key: string]: unknown;
+            };
+            error?: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * @description * `count` - Count
+         *     * `sum` - Total
+         *     * `average` - Average
+         * @enum {string}
+         */
+        MeasureEnum: "count" | "sum" | "average";
         MergeRequestRequest: {
             /** Format: uuid */
             merge_id: string;
@@ -13690,6 +14157,7 @@ export interface components {
             users_mention: components["schemas"]["OpportunityMentionUser"][];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
             can_delete: boolean;
+            steps: components["schemas"]["DealStep"][];
         };
         /**
          * @description Lightweight payload for kanban cards, only what a card UI renders: the
@@ -14615,6 +15083,7 @@ export interface components {
             kind?: components["schemas"]["DealStageKindEnum"];
             expected_days?: number | null;
             warning_days?: number | null;
+            steps?: components["schemas"]["StageStepRequest"][];
         };
         PatchedDocumentEditSwaggerRequest: {
             title?: string | null;
@@ -14623,6 +15092,16 @@ export interface components {
             teams?: string[];
             shared_to?: string[];
             status?: components["schemas"]["DocumentStatusEnum"];
+        };
+        /**
+         * @description `context` needs `profile`; `person` is `(email, values)` when the list
+         *     was asked for one.
+         */
+        PatchedEmailTemplateRequest: {
+            name?: string;
+            subject?: string;
+            body?: string;
+            shared?: boolean;
         };
         /** @description Per-org, per-priority escalation policy. See docs/cases/tier1/escalation.md. */
         PatchedEscalationPolicyRequest: {
@@ -15359,6 +15838,12 @@ export interface components {
             reopen_to_status?: components["schemas"]["CaseStatusEnum"];
             notify_assigned?: boolean;
         };
+        /** @description What a dashboard is saved from: ``reports`` is a list of report ids. */
+        PatchedReportDashboardWriteRequest: {
+            name?: string;
+            reports?: string[];
+            is_shared?: boolean;
+        };
         /** @description Per-org auto-routing rule. See docs/cases/tier1/auto-routing.md. */
         PatchedRoutingRuleRequest: {
             name?: string;
@@ -15374,6 +15859,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy?: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets?: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing?: boolean;
             target_assignee_ids?: string[];
@@ -15442,6 +15929,19 @@ export interface components {
              */
             type_weights?: unknown;
             is_active?: boolean;
+        };
+        /** @description A saved report. */
+        PatchedSavedReportRequest: {
+            name?: string;
+            module?: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+            is_shared?: boolean;
         };
         /**
          * @description One saved view, as its owner reads and writes it.
@@ -16503,11 +17003,20 @@ export interface components {
             expiry_date: string | null;
             client_address: components["schemas"]["PublicEstimateAddress"];
             deposit: components["schemas"]["EstimateDeposit"] | null;
+            acceptance: components["schemas"]["PublicEstimateAcceptance"] | null;
         };
         PublicEstimateAcceptRequest: {
             name: string;
             /** Format: email */
             email: string;
+            signature?: components["schemas"]["SignatureRequest"];
+        };
+        PublicEstimateAcceptance: {
+            name: string;
+            /** Format: date-time */
+            accepted_at: string;
+            signature_kind: components["schemas"]["SignatureKindEnum"] | components["schemas"]["BlankEnum"];
+            signature_strokes: number[][];
         };
         PublicEstimateAddress: {
             line: string;
@@ -16915,6 +17424,96 @@ export interface components {
             /** Format: double */
             readonly median_days_to_reply: number;
         };
+        ReportAmountOption: {
+            key: string;
+            label: string;
+        };
+        /**
+         * @description A dashboard. ``reports`` holds those of its reports the caller may open,
+         *     in its order.
+         */
+        ReportDashboard: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            readonly reports: components["schemas"]["SavedReport"][];
+            is_shared: boolean;
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly can_delete: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        ReportDashboardListResponse: {
+            dashboards: components["schemas"]["ReportDashboard"][];
+            limit: number;
+            /** @description How many reports one dashboard holds. */
+            report_limit: number;
+        };
+        /** @description What a dashboard is saved from: ``reports`` is a list of report ids. */
+        ReportDashboardWriteRequest: {
+            name: string;
+            reports: string[];
+            is_shared?: boolean;
+        };
+        /** @description Schema only: what `common.reports.run_report` returns. */
+        ReportData: {
+            groups: components["schemas"]["ReportGroup"][];
+            measure: components["schemas"]["MeasureEnum"];
+            measure_label: string;
+            rows: components["schemas"]["_ReportRow"][];
+            totals: components["schemas"]["_Figure"][];
+            /** @description A record can count in more than one row, so rows may add up to more than the totals. */
+            overlapping: boolean;
+            /** @description Matching records left out of a sum or average because they have no amount. */
+            without_amount: number;
+            /** @description There are more groups than were returned. */
+            truncated: boolean;
+        };
+        /** @description What a report works out, checked against its list. */
+        ReportDefinitionRequest: {
+            module: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+        };
+        ReportGroup: {
+            key: string;
+            label: string;
+        };
+        ReportGroupOption: {
+            key: string;
+            label: string;
+            overlapping: boolean;
+            /** @description A line chart needs one of these first. */
+            month: boolean;
+        };
+        ReportGroupValue: {
+            value: string | null;
+            label: string;
+        };
+        ReportList: {
+            module: string;
+            label: string;
+            group_by: components["schemas"]["ReportGroupOption"][];
+            amounts: components["schemas"]["ReportAmountOption"][];
+        };
+        ReportListResponse: {
+            reports: components["schemas"]["SavedReport"][];
+            limit: number;
+        };
+        ReportOptions: {
+            lists: components["schemas"]["ReportList"][];
+        };
         /**
          * @description * `notify` - Notify
          *     * `reassign` - Reassign
@@ -16982,6 +17581,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing: boolean;
             readonly target_assignees: components["schemas"]["Profile"][];
@@ -17019,6 +17620,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing: boolean;
             readonly target_assignees: components["schemas"]["Profile"][];
@@ -17053,6 +17656,8 @@ export interface components {
                 value: unknown;
             }[];
             strategy?: components["schemas"]["StrategyEnum"];
+            /** @description Skip an assignee who already has this many open tickets. Blank means no limit. */
+            max_open_tickets?: number | null;
             /** @description If a rule matches and this is True, skip lower-priority rules. */
             stop_processing?: boolean;
             target_assignee_ids?: string[];
@@ -17358,6 +17963,44 @@ export interface components {
             id: string;
             name: string;
         };
+        /** @description A saved report. */
+        SavedReport: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            module: string;
+            filters: {
+                [key: string]: string[];
+            };
+            group_by: string[];
+            measure: components["schemas"]["MeasureEnum"];
+            amount_field: string;
+            display: components["schemas"]["DisplayEnum"];
+            is_shared: boolean;
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly can_delete: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Last Modified At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /** @description A saved report. */
+        SavedReportRequest: {
+            name: string;
+            module: string;
+            filters?: {
+                [key: string]: string[];
+            };
+            group_by?: string[];
+            measure?: components["schemas"]["MeasureEnum"];
+            amount_field?: string;
+            display?: components["schemas"]["DisplayEnum"];
+            is_shared?: boolean;
+        };
         /**
          * @description One saved view, as its owner reads and writes it.
          *
@@ -17490,6 +18133,17 @@ export interface components {
             has_marketing_access: boolean;
             readonly is_organization_admin: boolean;
             org: components["schemas"]["Organization"];
+        };
+        /**
+         * @description * `drawn` - Drawn
+         *     * `typed` - Typed name
+         * @enum {string}
+         */
+        SignatureKindEnum: "drawn" | "typed";
+        /** @description `strokes` is one flat `[x, y, x, y, ...]` list per pen stroke. */
+        SignatureRequest: {
+            kind: components["schemas"]["Kind4f6Enum"];
+            strokes?: number[][];
         };
         /** @description Request-only: the first visit's tags; `clean_signup_source` drops bad values. */
         SignupSourceRequest: {
@@ -17641,6 +18295,24 @@ export interface components {
             error: boolean;
             message: string;
             configs: components["schemas"]["StageAgingConfig"][];
+        };
+        /**
+         * @description A step of a stage. Send its `id` back to keep it, with its ticks; a step
+         *     sent without one is new.
+         */
+        StageStep: {
+            /** Format: uuid */
+            id?: string;
+            label: string;
+        };
+        /**
+         * @description A step of a stage. Send its `id` back to keep it, with its ticks; a step
+         *     sent without one is new.
+         */
+        StageStepRequest: {
+            /** Format: uuid */
+            id?: string;
+            label: string;
         };
         /**
          * @description * `pending` - Pending
@@ -18968,6 +19640,15 @@ export interface components {
             secret_hint: string;
         };
         /**
+         * @description Schema only. ``value`` is text: a whole number for a count, else an
+         *     amount in ``currency``, null for an average of nothing.
+         */
+        _Figure: {
+            currency: string | null;
+            count: number;
+            value: string | null;
+        };
+        /**
          * @description A deal's line on a board card: the mobile card counts them. Plain
          *     columns only, so a board of cards adds one prefetch and no query per line
          *     (the full `OpportunityLineItemSerializer` reads each line's product and
@@ -18991,6 +19672,16 @@ export interface components {
             profile: string;
             /** Format: decimal */
             hourly_rate: string;
+        };
+        /**
+         * @description Schema only: one group's figure. A group's ``value`` is null for the
+         *     records that have none, and ``YYYY-MM`` for a month.
+         */
+        _ReportRow: {
+            currency: string | null;
+            count: number;
+            value: string | null;
+            groups: components["schemas"]["ReportGroupValue"][];
         };
     };
     responses: never;
@@ -19458,6 +20149,48 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    account_import_commit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountImportCommitResponse"];
+                };
+            };
+        };
+    };
+    account_import_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["AccountImportPreviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountImportPreviewResponse"];
                 };
             };
         };
@@ -24438,6 +25171,102 @@ export interface operations {
             };
         };
     };
+    email_templates_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Fill each template in for this contact. */
+                contact?: string;
+                /** @description Fill each template in for this lead. */
+                lead?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplateListResponse"];
+                };
+            };
+        };
+    };
+    email_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmailTemplateRequest"];
+                "multipart/form-data": components["schemas"]["EmailTemplateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplate"];
+                };
+            };
+        };
+    };
+    email_templates_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    email_templates_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEmailTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEmailTemplateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEmailTemplateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailTemplate"];
+                };
+            };
+        };
+    };
     interactions_list: {
         parameters: {
             query?: {
@@ -27396,6 +28225,38 @@ export interface operations {
             };
         };
     };
+    mcp_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpReply"];
+                };
+            };
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     notifications_retrieve: {
         parameters: {
             query?: never;
@@ -27796,6 +28657,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpportunityMoveResponse"];
+                };
+            };
+        };
+    };
+    opportunities_step_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealStepTickRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DealStepTickRequest"];
+                "multipart/form-data": components["schemas"]["DealStepTickRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealStepsResponse"];
                 };
             };
         };
@@ -28203,6 +29092,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesGoalLeaderboard"];
+                };
+            };
+        };
+    };
+    deal_import_commit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealImportCommitResponse"];
+                };
+            };
+        };
+    };
+    deal_import_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealImportPreviewResponse"];
                 };
             };
         };
@@ -29201,6 +30128,63 @@ export interface operations {
             };
         };
     };
+    email_log_address: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
+                };
+            };
+        };
+    };
+    email_log_address_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
+                };
+            };
+        };
+    };
+    email_log_address_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailLogAddressResponse"];
+                };
+            };
+        };
+    };
     pat_list: {
         parameters: {
             query?: never;
@@ -30012,6 +30996,318 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecycleBinRefusal"];
+                };
+            };
+        };
+    };
+    reports_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportListResponse"];
+                };
+            };
+        };
+    };
+    reports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["SavedReportRequest"];
+                "multipart/form-data": components["schemas"]["SavedReportRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSavedReportRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSavedReportRequest"];
+                "multipart/form-data": components["schemas"]["PatchedSavedReportRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedReport"];
+                };
+            };
+        };
+    };
+    reports_data_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportData"];
+                };
+            };
+        };
+    };
+    reports_export_retrieve: {
+        parameters: {
+            query?: {
+                format?: "csv" | "json";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    reports_dashboards_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboardListResponse"];
+                };
+            };
+        };
+    };
+    reports_dashboards_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDashboardWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportDashboardWriteRequest"];
+                "multipart/form-data": components["schemas"]["ReportDashboardWriteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
+                };
+            };
+        };
+    };
+    reports_dashboards_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
+                };
+            };
+        };
+    };
+    reports_dashboards_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reports_dashboards_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedReportDashboardWriteRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedReportDashboardWriteRequest"];
+                "multipart/form-data": components["schemas"]["PatchedReportDashboardWriteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportDashboard"];
+                };
+            };
+        };
+    };
+    reports_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOptions"];
+                };
+            };
+        };
+    };
+    reports_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDefinitionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ReportDefinitionRequest"];
+                "multipart/form-data": components["schemas"]["ReportDefinitionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportData"];
                 };
             };
         };

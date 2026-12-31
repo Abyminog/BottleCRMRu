@@ -19,6 +19,7 @@ const CORE = [
   'notifications',
   'objects',
   'profile',
+  'reports',
   'settings',
   'team',
   'welcome'
@@ -31,6 +32,7 @@ const CORE_SETTINGS = [
   'billing',
   'connected-apps',
   'custom-fields',
+  'email-templates',
   'lead-sources',
   'modules',
   'objects',

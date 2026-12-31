@@ -3,9 +3,11 @@
   import { resolve } from '$app/paths';
   import { asInternalPath } from '#lib/utils/paths.js';
   import { page } from '$app/state';
+  import { makeReportHref } from '#lib/v2/custom-reports.js';
   import PageHeader from '#lib/v2/components/PageHeader.svelte';
   import FilterBar from '#lib/v2/components/FilterBar.svelte';
   import ViewSwitch from '#lib/v2/components/ViewSwitch.svelte';
+  import LeadImportDrawer from '#lib/components/leads/LeadImportDrawer.svelte';
   import ActionMenu from '#lib/v2/components/ActionMenu.svelte';
   import Pill from '#lib/v2/components/Pill.svelte';
   import Avatar from '#lib/v2/components/Avatar.svelte';
@@ -23,6 +25,7 @@
   import { stageGroups } from '#lib/v2/lanes.js';
   import { sourceFilterOptions } from '#lib/v2/lead-sources.js';
   import {
+    ChartColumn,
     CalendarClock,
     ChevronRight,
     Columns3,
@@ -32,7 +35,8 @@
     Rows3,
     Table2,
     TrendingUp,
-    TriangleAlert
+    TriangleAlert,
+    Upload
   } from '@lucide/svelte';
   import { flip } from 'svelte/animate';
   import { dndzone, type DndEvent } from 'svelte-dnd-action';
@@ -46,6 +50,8 @@
   type CardEvent = CustomEvent<DndEvent<Lane['rows'][number]>>;
 
   let { data }: PageProps = $props();
+
+  let importOpen = $state(false);
 
   const FLIP_MS = 160;
 
@@ -300,12 +306,27 @@
   {/snippet}
   {#snippet actions()}
     <ActionMenu label="More" icon={Ellipsis}>
+      <li><button type="button" onclick={() => (importOpen = true)}><Upload />Import</button></li>
       <li><a href={resolve('pipeline/forecast')}><TrendingUp />Forecast</a></li>
       <!-- The page's own query string: the export rebuilds the same API query
            from it, so the file holds every row this list would page through. -->
       <li>
         <a href="{resolve('api/deals/export')}?{page.url.searchParams}" data-sveltekit-reload>
           <Download />Export
+        </a>
+      </li>
+      <li>
+        <a
+          href={resolve(
+            asInternalPath(
+              makeReportHref('opportunities', page.url.searchParams, {
+                only: view === 'board' ? [...(data.onlyFields ?? []), 'search'] : undefined,
+                extra: view === 'board' ? { open: 'true', pipeline: data.pipelineId } : {}
+              })
+            )
+          )}
+        >
+          <ChartColumn />Make a report
         </a>
       </li>
     </ActionMenu>
@@ -336,6 +357,8 @@
 {#if bulk.ids.length > 0}
   <BulkActionBar {bulk} actions={bulkActions} />
 {/if}
+
+<LeadImportDrawer bind:open={importOpen} entity="deals" singular="deal" plural="deals" />
 
 <FilterBar
   page="pipeline"
@@ -449,6 +472,7 @@
         {#snippet actions()}
           <a class="v2-btn v2-btn-primary" href={resolve('pipeline')}>Clear filters</a>
           <a class="v2-btn" href={resolve('pipeline/new')}>New deal</a>
+          <button class="v2-btn" onclick={() => (importOpen = true)}>Import</button>
         {/snippet}
       </EmptyState>
     {:else}

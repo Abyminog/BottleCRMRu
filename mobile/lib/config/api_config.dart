@@ -154,6 +154,9 @@ class ApiConfig {
   /// session-only server-side: no API token can reach it.
   static String get calendarFeed => '$apiBaseUrl/profile/calendar-feed/';
 
+  /// Your private address that logs the email you copy to it.
+  static String get emailLog => '$apiBaseUrl/profile/email-log/';
+
   // ==========================================================================
   // AUDIT LOG
   // ==========================================================================
@@ -298,6 +301,17 @@ class ApiConfig {
   static String get savedViews => '$apiBaseUrl/saved-views/';
   static String savedView(String id) => '$apiBaseUrl/saved-views/$id/';
 
+  /// Custom reports: the caller's own and the org's shared ones.
+  static String get reports => '$apiBaseUrl/reports/';
+  static String get reportOptions => '$apiBaseUrl/reports/options/';
+  static String get reportPreview => '$apiBaseUrl/reports/preview/';
+  static String get reportDashboards => '$apiBaseUrl/reports/dashboards/';
+  static String reportDashboard(String id) =>
+      '$apiBaseUrl/reports/dashboards/$id/';
+  static String report(String id) => '$apiBaseUrl/reports/$id/';
+  static String reportData(String id) => '$apiBaseUrl/reports/$id/data/';
+  static String reportExport(String id) => '$apiBaseUrl/reports/$id/export/';
+
   /// Opportunity comment (for update/delete)
   static String opportunityComment(String commentId) =>
       '$apiBaseUrl/opportunities/comment/$commentId/';
@@ -312,6 +326,10 @@ class ApiConfig {
   /// this one also stamps the close when the destination is a closed stage.
   static String opportunityMove(String id) =>
       '$apiBaseUrl/opportunities/$id/move/';
+
+  /// One step of the stage a deal is in: PUT `{"done": bool}`.
+  static String opportunityStep(String id, String step) =>
+      '$apiBaseUrl/opportunities/$id/steps/$step/';
 
   /// Every deal pipeline of the org with its stages, under `pipelines`,
   /// default first. Any member reads; POST (`name`) creates one seeded with
@@ -706,6 +724,10 @@ class ApiConfig {
   /// means the server cannot render PDFs; its message says so.
   static String invoicePdf(String id) => '$apiBaseUrl/invoices/$id/pdf/';
 
+  /// The estimate as a PDF, with the client's signature once they signed it.
+  static String estimatePdf(String id) =>
+      '$apiBaseUrl/invoices/estimates/$id/pdf/';
+
   /// Records a payment. Despite the name it takes a partial `amount`, and
   /// defaults to the whole outstanding balance when none is given. The server
   /// rejects an amount that is zero, negative, or above `amount_due`.
@@ -980,6 +1002,10 @@ class ApiConfig {
   static String get customFieldDefinitions => '$apiBaseUrl/custom-fields/';
   static String get formulaFields =>
       '$apiBaseUrl/custom-fields/formula-fields/';
+
+  /// Email templates. `?lead=` or `?contact=` fills each in for that person.
+  static String get emailTemplates => '$apiBaseUrl/email-templates/';
+  static String emailTemplate(String id) => '$apiBaseUrl/email-templates/$id/';
 
   /// Saved replies. GET lists the ones visible to the caller: every org macro
   /// plus their own personal ones, never anybody else's. `?active=true` for

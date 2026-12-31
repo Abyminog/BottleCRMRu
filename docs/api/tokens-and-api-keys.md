@@ -21,7 +21,8 @@ or `write`. `read` covers `GET`/`HEAD`/`OPTIONS`; `write` covers `POST`/`PUT`/`P
 with one exception. From django-crm 1.13.0 a `POST` to one of the exact paths in
 `READ_ONLY_POST_PATHS` counts as `read`: `/api/leads/duplicates/`, `/api/contacts/duplicates/` and
 `/api/accounts/duplicates/`, the duplicate search a create form runs, which writes nothing and takes
-its email, phone and name in a body only to keep them out of URLs and access logs. The match is
+its email, phone and name in a body only to keep them out of URLs and access logs, and
+`/api/reports/preview/`, which works out a [report](reports.md) without saving it. The match is
 exact: a path with a segment more or less, or without its trailing slash, is still `write`. The
 action is decided by method and path, never by anything in the body.
 
@@ -41,6 +42,7 @@ From django-crm 1.45.1 the same holds for every endpoint that acts on a second m
 | `POST /api/invoices/from-opportunity/{id}/` | `opportunities:read` |
 | `POST /api/invoices/from-time-entries/` | `time-entries:write` |
 | `GET /api/projects/from-deal/{id}/` | `opportunities:read` |
+| `POST /api/opportunities/import/preview/`, `POST /api/opportunities/import/commit/` | `accounts:write` and `contacts:read` |
 | `POST /api/projects/{id}/invoice-amount/`, `POST /api/projects/{id}/retainer/bill/` | `invoices:write` |
 | `/api/cases/{id}/time-entries/` and `time-entries/start/`, `/api/cases/{id}/time-summary/` | `time-entries:read` or `time-entries:write`, by method |
 | `/api/projects/{id}/time-entries/` and `time-entries/start/`, `/api/projects/{id}/unbilled/` | `time-entries:read` or `time-entries:write`, by method |
@@ -53,6 +55,10 @@ Today figures, search results and the account and contact lists that fill a form
 empty, zero or `null`. **An empty list on a narrow token therefore does not mean there are no records.**
 Add the module's `read` scope to see them. Records of an installed app appear in search only for a
 token holding `*:read`, or one with no scopes.
+
+`POST /api/mcp/` needs no scope of its own, although it is a `POST`. Each tool behind it names the
+scope it needs and refuses a token without it. See
+[AI agents](../integrations/ai-agents.md#connect-an-mcp-client).
 
 A linked record is still named: a ticket shows its account's name and its contacts' names and email
 addresses, and an invoice shows its deal's name but not its amount.
@@ -83,8 +89,8 @@ A path outside `/api/<resource>/` names no resource, so the message there is
 ### What no token may do, whatever its scopes
 
 `/api/profile/tokens/`, `/api/org/tokens/`, `/api/org/api-key/`, `/api/webhooks/`,
-`/api/org/audit-log/` and, from django-crm 1.13.0, `/api/profile/calendar-feed/` are refused for any
-personal access token and for the organization API key, including a token with an empty
+`/api/org/audit-log/`, from django-crm 1.13.0 `/api/profile/calendar-feed/` and from 1.73.0
+`/api/profile/email-log/` are refused for any access token and for the organization API key, including a token with an empty
 (unrestricted) scope list. Sign in to manage credentials. A calendar feed URL is itself a credential
 that outlives the token that minted it, so it is on the list for the same reason (see
 [Tasks](tasks.md#calendar-feed)).
@@ -92,6 +98,12 @@ that outlives the token that minted it, so it is on the list for the same reason
 The reason is that both chains defeat revocation. A token that can mint another token cannot be
 revoked, since revoking it leaves whatever it already created working. A token that can read the org
 API key upgrades itself into a permanent org-wide credential that outlives its own revocation.
+
+From django-crm 1.69.1 a token cannot decide who has access either. It is answered `403`, whatever its
+scopes, on adding a member (`POST /api/users/`), on changing a member's role, `has_sales_access` or
+`has_marketing_access` (`PUT` and `PATCH /api/user/{id}/`; sending the stored value back is fine) and on
+switching a member back on (`POST /api/user/{id}/status/`). It may still edit a member's details and
+switch a member off.
 
 An installed Django app that serves its own root under `/api/` extends both lists from its
 `AppConfig.ready()` (1.43.0): `common.scopes.register_resource(name)` makes `name` a scope

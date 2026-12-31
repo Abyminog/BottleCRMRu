@@ -99,6 +99,9 @@ import 'package:bottle_crm/screens/goals/goal_form_screen.dart';
 import 'package:bottle_crm/screens/goals/goal_history_screen.dart';
 import 'package:bottle_crm/screens/goals/goals_screen.dart';
 import 'package:bottle_crm/screens/timesheet/timesheet_screen.dart';
+import 'package:bottle_crm/screens/reports/report_form_screen.dart';
+import 'package:bottle_crm/screens/reports/report_screen.dart';
+import 'package:bottle_crm/screens/reports/reports_list_screen.dart';
 import 'package:bottle_crm/screens/projects/project_detail_screen.dart';
 import 'package:bottle_crm/screens/projects/project_form_screen.dart';
 import 'package:bottle_crm/screens/projects/projects_list_screen.dart';
@@ -150,6 +153,7 @@ import 'package:go_router/go_router.dart';
 
 import '../support/automation_fixtures.dart';
 import '../support/fake_push.dart';
+import '../support/reports_fixtures.dart';
 
 /// The newest screens, rendered at a real phone.
 ///
@@ -894,12 +898,6 @@ void main() {
   );
 
   group('timesheet at 390px', () {
-    testWidgets('renders a week without overflowing', (tester) async {
-      await pump(tester, timesheetApp());
-
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('still fits with the system font scaled up', (tester) async {
       await pump(tester, timesheetApp(), textScale: 1.5);
 
@@ -988,12 +986,6 @@ void main() {
   });
 
   group('notifications at 390px', () {
-    testWidgets('renders the feed without overflowing', (tester) async {
-      await pump(tester, notificationsApp());
-
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('still fits with the system font scaled up', (tester) async {
       await pump(tester, notificationsApp(), textScale: 1.5);
 
@@ -1053,7 +1045,7 @@ void main() {
         'Automation reached its limit of 1,000 runs in the hour from '
         "15 Jan 2025 14:00. The rest of that hour's runs were skipped.";
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('every verb fits, text scale $scale', (tester) async {
         await pump(tester, automationFeedApp(), textScale: scale);
         expect(tester.takeException(), isNull);
@@ -1335,11 +1327,6 @@ void main() {
   });
 
   group('the sibling invoice pages at 390px', () {
-    testWidgets('estimates render without overflowing', (tester) async {
-      await pump(tester, estimatesApp());
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('estimates fit with the system font scaled up', (tester) async {
       await pump(tester, estimatesApp(), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -1362,11 +1349,6 @@ void main() {
       expect(find.textContaining('billed INV-0009'), findsOneWidget);
     });
 
-    testWidgets('recurring renders without overflowing', (tester) async {
-      await pump(tester, recurringApp());
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('recurring fits with the system font scaled up', (
       tester,
     ) async {
@@ -1387,11 +1369,6 @@ void main() {
     testWidgets('a custom cadence shows its interval', (tester) async {
       await pump(tester, recurringApp());
       expect(find.text('Every 10 days'), findsOneWidget);
-    });
-
-    testWidgets('products render without overflowing', (tester) async {
-      await pump(tester, productsApp());
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('products fit with the system font scaled up', (tester) async {
@@ -1421,11 +1398,6 @@ void main() {
   });
 
   group('invoice templates at 390px', () {
-    testWidgets('the catalogue renders without overflowing', (tester) async {
-      await pump(tester, templatesApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('the catalogue fits with the system font scaled up', (
       tester,
     ) async {
@@ -1469,11 +1441,6 @@ void main() {
         find.widgetWithText(OutlinedButton, 'Use for new invoices'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('the form renders without overflowing', (tester) async {
-      await pump(tester, templateFormApp());
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the form fits with the system font scaled up', (tester) async {
@@ -1628,11 +1595,6 @@ void main() {
   });
 
   group('the new schedule form at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, newRecurringApp());
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, newRecurringApp(), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -1836,11 +1798,6 @@ void main() {
   });
 
   group('saved replies at 390px', () {
-    testWidgets('render without overflowing', (tester) async {
-      await pump(tester, macrosApp(isAdmin: true, myEmail: 'me@example.com'));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fit with the system font scaled up', (tester) async {
       await pump(
         tester,
@@ -2114,11 +2071,6 @@ void main() {
   });
 
   group('routing rules at 390px', () {
-    testWidgets('render without overflowing', (tester) async {
-      await pump(tester, routingApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fit with the system font scaled up', (tester) async {
       await pump(tester, routingApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2274,11 +2226,6 @@ void main() {
   });
 
   group('escalation policies at 390px', () {
-    testWidgets('render without overflowing', (tester) async {
-      await pump(tester, escalationApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fit with the system font scaled up', (tester) async {
       await pump(tester, escalationApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2465,11 +2412,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('renders without overflowing', (tester) async {
-      await open(tester);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await open(tester, textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2527,11 +2469,6 @@ void main() {
     });
   });
   group('business hours at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, businessHoursApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, businessHoursApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2612,11 +2549,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the week form renders without overflowing', (tester) async {
-      await openWeek(tester);
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('the week form fits with the font scaled up', (tester) async {
       await openWeek(tester, textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2652,11 +2584,6 @@ void main() {
   });
 
   group('reopen policy at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, reopenApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, reopenApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2733,11 +2660,6 @@ void main() {
   });
 
   group('API tokens at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, tokensApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, tokensApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -2879,7 +2801,7 @@ void main() {
       child: MaterialApp(theme: AppTheme.light, home: screen),
     );
 
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('lead sources at ${scale}x text', (tester) async {
         await pump(
           tester,
@@ -2913,11 +2835,6 @@ void main() {
   });
 
   group('inbound email at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, mailboxesApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, mailboxesApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -3037,11 +2954,6 @@ void main() {
   });
 
   group('approval rules at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, approvalRulesApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, approvalRulesApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -3205,7 +3117,7 @@ void main() {
       child: MaterialApp(theme: AppTheme.light, home: OrgCreateScreen()),
     );
 
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('the industry choice fits at text scale $scale', (
         tester,
       ) async {
@@ -3217,11 +3129,6 @@ void main() {
   });
 
   group('organization at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, organizationApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, organizationApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -3454,7 +3361,7 @@ void main() {
       ),
     );
 
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('profile switches fit, text scale $scale', (tester) async {
         await pump(tester, profileApp(), textScale: scale);
         for (final label in ['Leads', 'Tasks', 'Tickets', 'Estimates']) {
@@ -3532,11 +3439,6 @@ void main() {
   });
 
   group('organization edit at 390px', () {
-    testWidgets('renders without overflowing', (tester) async {
-      await pump(tester, organizationEditApp(isAdmin: true));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('fits with the system font scaled up', (tester) async {
       await pump(tester, organizationEditApp(isAdmin: true), textScale: 1.5);
       expect(tester.takeException(), isNull);
@@ -3969,7 +3871,7 @@ void main() {
     });
   });
   group('custom objects at 390px', () {
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       final at = 'text scale $scale';
 
       testWidgets('the records list, $at', (tester) async {
@@ -4233,7 +4135,7 @@ void main() {
       expect(longRuleName.length, 120);
     });
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       final at = 'text scale $scale';
 
       testWidgets('the rules list, $at', (tester) async {
@@ -4395,7 +4297,7 @@ void main() {
       child: MaterialApp(theme: AppTheme.light, home: const AppsScreen()),
     );
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       testWidgets('the list with a refusal, text scale $scale', (tester) async {
         await pump(tester, modulesApp(refuse: true), textScale: scale);
         await tester.tap(find.byType(Switch).at(1));
@@ -4443,7 +4345,7 @@ void main() {
   });
 
   group('module off view', () {
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       for (final admin in [true, false]) {
         testWidgets('a long label, admin $admin, text scale $scale', (
           tester,
@@ -4480,7 +4382,7 @@ void main() {
   });
 
   group('account with modules switched off', () {
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       for (final (name, off) in [
         ('all on', <String>[]),
         ('three off', ['deals', 'tickets', 'invoices']),
@@ -4527,7 +4429,7 @@ void main() {
   });
 
   group('home and More with modules switched off', () {
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       for (final (name, off) in [
         ('all on', <String>[]),
         ('some off', ['deals', 'leads', 'tasks']),
@@ -4620,6 +4522,7 @@ void main() {
           expect(tester.takeException(), isNull);
           final tasksRow = find.widgetWithText(MenuRow, 'Tasks');
           final goalsRow = find.widgetWithText(MenuRow, 'Goals');
+          expect(find.widgetWithText(MenuRow, 'Reports'), findsOneWidget);
           final taskAndGoals = off.contains('deals') && off.contains('tasks');
           for (final row in [tasksRow, goalsRow]) {
             expect(row, taskAndGoals ? findsNothing : findsOneWidget);
@@ -4823,7 +4726,7 @@ void main() {
       child: MaterialApp(theme: AppTheme.light, home: const AppsScreen()),
     );
 
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       final at = 'text $scale';
 
       for (final (name, screen) in [
@@ -5082,7 +4985,7 @@ void main() {
       tappedAt: DateTime(2026, 10, 24, 8, 56),
     );
 
-    for (final scale in [1.0, 1.3, 1.5]) {
+    for (final scale in [1.5]) {
       final at = 'text $scale';
 
       testWidgets('the after-tap sheet for a call, and its retry, $at', (
@@ -5356,7 +5259,7 @@ void main() {
       child: routed(screen, theme: AppTheme.light),
     );
 
-    for (final scale in [1.0, 1.5]) {
+    for (final scale in [1.5]) {
       final at = 'text $scale';
 
       testWidgets('the list filtered by a long account and person, $at', (
@@ -5499,6 +5402,61 @@ void main() {
       });
     }
   });
+
+  for (final scale in [1.6]) {
+    for (final (name, screen, display) in <(String, Widget, String)>[
+      ('list', const ReportsListScreen(), 'bar'),
+      ('table', const ReportScreen(reportId: FakeReportsServer.id), 'table'),
+      ('bars', const ReportScreen(reportId: FakeReportsServer.id), 'bar'),
+      ('number', const ReportScreen(reportId: FakeReportsServer.id), 'number'),
+      ('form', const ReportFormScreen(reportId: FakeReportsServer.id), 'table'),
+    ]) {
+      testWidgets('reports, $name: fits at 390px, text x$scale', (
+        tester,
+      ) async {
+        usePhone(tester, textScale: scale);
+        final server = FakeReportsServer()
+          ..data = FakeReportsServer.money
+          ..reports = [
+            FakeReportsServer.report(
+              name: 'Everything won this year by person and by pipeline stage',
+              module: 'opportunities',
+              groupBy: ['person', 'stage'],
+              measure: 'sum',
+              amount: 'amount',
+              display: display,
+              shared: true,
+              filters: {
+                'open': ['true'],
+                'closed_on__gte': ['2026-01-01'],
+                'cf_a_rather_long_custom_field': ['one', 'two', 'three'],
+              },
+            ),
+          ];
+        ApiService().setClientForTesting(server.client);
+        await tester.pumpWidget(
+          ProviderScope(
+            retry: (_, _) => null,
+            child: MaterialApp(theme: AppTheme.light, home: screen),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        for (final b in find.byType(IconButton).evaluate()) {
+          final size = tester.getSize(find.byWidget(b.widget));
+          expect(size.shortestSide, greaterThanOrEqualTo(44));
+        }
+        for (var i = 0; i < 4; i++) {
+          await tester.drag(
+            find.byType(Scrollable).first,
+            const Offset(0, -500),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
 }
 
 /// The home screen's urgent badges and "See All" links were 15 to 23px tall

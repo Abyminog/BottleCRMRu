@@ -56,6 +56,7 @@ import '../screens/tasks/tasks_list_screen.dart';
 import '../screens/tasks/task_detail_screen.dart';
 import '../screens/tasks/task_form_screen.dart';
 import '../screens/settings/custom_fields_screen.dart';
+import '../screens/settings/email_templates_screen.dart';
 import '../screens/settings/macros_screen.dart';
 import '../screens/settings/object_settings_screen.dart';
 import '../screens/settings/objects_settings_screen.dart';
@@ -64,6 +65,7 @@ import '../screens/settings/more_screen.dart';
 import '../screens/settings/profile_screen.dart';
 import '../screens/settings/api_tokens_screen.dart';
 import '../screens/settings/calendar_feed_screen.dart';
+import '../screens/settings/email_log_screen.dart';
 import '../screens/settings/my_api_tokens_screen.dart';
 import '../screens/settings/approval_rules_screen.dart';
 import '../screens/settings/estimate_approval_rules_screen.dart';
@@ -106,6 +108,12 @@ import '../screens/tickets/ticket_board_screen.dart';
 import '../screens/timesheet/time_report_screen.dart';
 import '../screens/timesheet/timesheet_screen.dart';
 import '../screens/notifications/notifications_screen.dart';
+import '../data/models/report.dart';
+import '../screens/reports/report_dashboard_form_screen.dart';
+import '../screens/reports/report_dashboard_screen.dart';
+import '../screens/reports/report_form_screen.dart';
+import '../screens/reports/report_screen.dart';
+import '../screens/reports/reports_list_screen.dart';
 import '../screens/projects/project_detail_screen.dart';
 import '../screens/projects/project_form_screen.dart';
 import '../screens/projects/projects_list_screen.dart';
@@ -525,6 +533,59 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: AppRoutes.reports,
+        name: 'reports',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReportsListScreen(),
+      ),
+      // Literal `new` must be declared before `:id`.
+      GoRoute(
+        path: AppRoutes.reportNew,
+        name: 'reportNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportFormScreen(
+          start: state.extra is StartingPoint
+              ? state.extra as StartingPoint
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboardNew,
+        name: 'reportDashboardNew',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const ReportDashboardFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboard,
+        name: 'reportDashboard',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportDashboardScreen(
+          dashboardId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDashboardEdit,
+        name: 'reportDashboardEdit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => ReportDashboardFormScreen(
+          dashboardId: state.pathParameters['id'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.reportDetail,
+        name: 'reportDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ReportScreen(reportId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
+        path: AppRoutes.reportEdit,
+        name: 'reportEdit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) =>
+            ReportFormScreen(reportId: state.pathParameters['id'] ?? ''),
+      ),
+      GoRoute(
         path: AppRoutes.help,
         name: 'help',
         parentNavigatorKey: _rootNavigatorKey,
@@ -703,6 +764,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: AppRoutes.settingsMacros,
           child: const MacrosScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.settingsEmailTemplates,
+        name: 'settingsEmailTemplates',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const EmailTemplatesScreen(),
       ),
       GoRoute(
         path: AppRoutes.settingsTags,
@@ -1047,6 +1114,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           path: AppRoutes.profileCalendarFeed,
           child: const CalendarFeedScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.profileEmailLog,
+        name: 'profileEmailLog',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const EmailLogScreen(),
       ),
       // The edit route is declared before the read one so `/organization/edit`
       // is never captured as a sub-path of `/organization`.

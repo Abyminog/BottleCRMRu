@@ -35,6 +35,8 @@ from common.models import (
     Org,
     PersonalAccessToken,
     Profile,
+    ReportDashboard,
+    SavedReport,
     SavedView,
     User,
 )
@@ -432,6 +434,9 @@ def _forget_person(user):
         Notification.objects.filter(recipient=profile).delete()
         for model in (SavedView, PersonalAccessToken, CalendarFeedToken):
             model.objects.filter(profile=profile).delete()
+        # A shared one is the team's by now, so it stays.
+        for model in (SavedReport, ReportDashboard):
+            model.objects.filter(profile=profile, is_shared=False).delete()
         DeviceToken.objects.filter(user=user, org_id=profile.org_id).delete()
         if profile.address_id:
             addresses.append(profile.address_id)

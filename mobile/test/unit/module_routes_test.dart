@@ -10,6 +10,8 @@ import '../support/modules_fixtures.dart';
 // Every route that needs no module. A new route fails the walk below until it
 // is here or has a need in module_routes.dart.
 const corePaths = {
+  '/more/profile/email-log',
+  '/more/settings/email-templates',
   '/splash',
   '/login',
   '/magic-link/email',
@@ -64,6 +66,14 @@ const corePaths = {
   '/more/objects/:key/:id/edit',
   '/dashboard',
   '/more',
+  // The server leaves out reports on a list that is off.
+  '/reports',
+  '/reports/new',
+  '/reports/dashboards/new',
+  '/reports/dashboards/:id',
+  '/reports/dashboards/:id/edit',
+  '/reports/:id',
+  '/reports/:id/edit',
 };
 
 void _walk(List<RouteBase> routes, String parent, List<String> out) {

@@ -1,6 +1,7 @@
 from django.urls import include, path
 
 from cases.csat_views import PublicCsatView
+from common.mcp_views import McpView
 from common.search_views import GlobalSearchView
 from tasks.urls import board_urlpatterns
 
@@ -10,6 +11,7 @@ urlpatterns = [
     # Org-scoped global search for the ⌘K palette (spans every module, so it
     # lives here rather than in any one app).
     path("search/", GlobalSearchView.as_view(), name="global_search"),
+    path("mcp/", McpView.as_view(), name="mcp"),
     path("accounts/", include("accounts.urls", namespace="api_accounts")),
     path("contacts/", include("contacts.urls", namespace="api_contacts")),
     path("leads/", include("leads.urls", namespace="api_leads")),
@@ -31,6 +33,10 @@ urlpatterns = [
         include("business_hours.urls", namespace="api_business_hours"),
     ),
     path("macros/", include("macros.urls", namespace="api_macros")),
+    path(
+        "email-templates/",
+        include("email_templates.urls", namespace="api_email_templates"),
+    ),
     # Web form management (issue #634). The public submit and embed routes are
     # NOT here: they are anonymous and mounted at /api/public/forms/ in
     # crm/urls.py, outside this authenticated tree.

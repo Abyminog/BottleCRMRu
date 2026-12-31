@@ -15,6 +15,7 @@ from common.base import AssignableMixin, BaseModel
 from common.models import Org, Profile, Teams
 from common.utils import COUNTRIES, CURRENCY_CODES
 from contacts.models import Contact
+from invoices.signatures import KINDS as SIGNATURE_KINDS
 from opportunity.models import Opportunity
 from projects.models import STARTING_BILLING_TYPES as PROJECT_BILLING_TYPES
 
@@ -145,6 +146,22 @@ def document_totals(
     taxable = subtotal - discount
     tax = (taxable * tax_rate / Decimal("100")).quantize(CENT, ROUND_HALF_UP)
     return discount, tax, taxable + tax + shipping
+
+
+class HasRecipient:
+    """A document that is emailed to its client."""
+
+    @property
+    def recipient_email(self) -> str:
+        """Where it is sent: its own client email, else its contact's. Neither
+        app fills the first in, so for most documents it is the contact's."""
+        return self.client_email or (self.contact and self.contact.email) or ""
+
+    @property
+    def recipient_name(self) -> str:
+        if self.client_name or not self.contact:
+            return self.client_name
+        return f"{self.contact.first_name} {self.contact.last_name}".strip()
 
 
 class LineAmounts:
@@ -354,7 +371,7 @@ def _next_number(model, field, series, org_id, *, padding, start=1):
 # =============================================================================
 
 
-class Invoice(AssignableMixin, BaseModel):
+class Invoice(HasRecipient, AssignableMixin, BaseModel):
     """
     Invoice model with full CRM integration.
 
@@ -912,7 +929,7 @@ class Payment(BaseModel):
 # =============================================================================
 
 
-class Estimate(AssignableMixin, BaseModel):
+class Estimate(HasRecipient, AssignableMixin, BaseModel):
     """Estimates/Quotes - can be converted to Invoice"""
 
     # Core Info
@@ -1019,6 +1036,13 @@ class Estimate(AssignableMixin, BaseModel):
     )
     accepted_user_agent = models.TextField(
         _("Accepted User Agent"), blank=True, default=""
+    )
+    # Blank when they accepted without signing. See `invoices.signatures`.
+    signature_kind = models.CharField(
+        _("Signature"), max_length=10, choices=SIGNATURE_KINDS, blank=True, default=""
+    )
+    signature_strokes = models.JSONField(
+        _("Signature Strokes"), blank=True, default=list
     )
 
     # Conversion
@@ -1255,7 +1279,7 @@ class EstimateLineItem(LineAmounts, BaseModel):
 # =============================================================================
 
 
-class RecurringInvoice(AssignableMixin, BaseModel):
+class RecurringInvoice(HasRecipient, AssignableMixin, BaseModel):
     """Template for auto-generating invoices on a schedule"""
 
     # Core Info

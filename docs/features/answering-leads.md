@@ -19,13 +19,16 @@ Activity heading). It takes:
 
 On a lead or a contact, **Call** and **WhatsApp** in the header open the form already set to that
 kind, as well as dialling or opening WhatsApp. **WhatsApp** links to `https://wa.me/<number>` and
-appears only when the phone number could be read in international form (`phone_e164`).
+appears only when the phone number could be read in international form (`phone_e164`). **Email**
+opens a blank email or one of your [email templates](email-templates.md), then the form.
 
 The timeline lists interactions beside notes, files and the record's creation, newest first, with
 a filter for Conversations, Notes and Files once there are two of them. An enquiry that arrived
 through [lead capture](lead-capture.md) shows as "Enquiry via web form" (or webhook, or email) with
 what the person sent. The person who logged an interaction, or an admin, can delete it; enquiries
 cannot be deleted. A timeline shows only interactions on records the viewer can open.
+
+An [email log address](email-log.md) logs the emails you send without the form.
 
 ## Logging on the phone
 

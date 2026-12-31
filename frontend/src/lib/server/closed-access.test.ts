@@ -26,6 +26,13 @@ describe('Closed sign-in', () => {
     expect(input.cookies.set).not.toHaveBeenCalled();
   });
 
+  it('does not set cookies for malformed session tokens', async () => {
+    const input = event({ login: 'Example', password: 'temporary' });
+    post.mockResolvedValueOnce({ status: 200, data: { access_token: 'access', refresh_token: 7 } });
+    expect(await login.default(input)).toEqual({ error: 'Sign-in unavailable.' });
+    expect(input.cookies.set).not.toHaveBeenCalled();
+  });
+
   it('sets only httpOnly session cookies on successful password change', async () => {
     const input = event({login: 'Example', password: 'temporary', new_password: 'replaced', confirm: 'replaced'});
     post.mockResolvedValueOnce({ status: 200, data: { access_token: 'access', refresh_token: 'refresh' } });

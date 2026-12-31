@@ -1,5 +1,6 @@
 from django.urls import path
 
+from opportunity.imports import DealImportCommitView, DealImportPreviewView
 from opportunity.views.aging_views import StageAgingConfigView
 from opportunity.views.bulk_views import (
     OpportunityBulkDeleteView,
@@ -37,6 +38,7 @@ from opportunity.views.pipeline_views import (
     DealStageDetailView,
     DealStageReorderView,
 )
+from opportunity.views.step_views import DealStepView
 
 app_name = "api_opportunities"
 
@@ -58,6 +60,8 @@ urlpatterns = [
         name="opportunities_bulk_delete",
     ),
     path("export/", DealExportView.as_view(), name="opportunities_export"),
+    path("import/preview/", DealImportPreviewView.as_view()),
+    path("import/commit/", DealImportCommitView.as_view()),
     path("forecast/", DealForecastView.as_view()),
     path("kanban/", OpportunityKanbanView.as_view()),
     path("aging-config/", StageAgingConfigView.as_view()),
@@ -72,6 +76,7 @@ urlpatterns = [
     path("goals/<uid:pk>/", SalesGoalDetailView.as_view()),
     path("<uid:pk>/", OpportunityDetailView.as_view()),
     path("<uid:pk>/move/", OpportunityMoveView.as_view()),
+    path("<uid:pk>/steps/<uid:step_id>/", DealStepView.as_view()),
     path("comment/<uid:pk>/", OpportunityCommentView.as_view()),
     path("attachment/<uid:pk>/", OpportunityAttachmentView.as_view()),
     # Line items

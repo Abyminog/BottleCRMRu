@@ -15,7 +15,7 @@ from common.serializer import (
     TeamsSerializer,
     UserSerializer,
 )
-from common.token_access import token_may_read
+from common.token_access import token_may_read, token_may_write
 from common.utils import validate_upload_size
 from contacts.access import visible_contacts_qs
 from contacts.models import Contact
@@ -270,6 +270,9 @@ def _validate_hex_color(value):
     return value
 
 
+TEMPLATE_MAX_LENGTH = 200_000
+
+
 class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
     """Serializer for creating/updating Invoice Templates"""
 
@@ -287,6 +290,10 @@ class InvoiceTemplateCreateSerializer(serializers.ModelSerializer):
             "footer_text",
             "is_default",
         )
+        extra_kwargs = {
+            "template_html": {"max_length": TEMPLATE_MAX_LENGTH},
+            "template_css": {"max_length": TEMPLATE_MAX_LENGTH},
+        }
 
     def validate_primary_color(self, value):
         return _validate_hex_color(value)
@@ -572,6 +579,45 @@ def refuse_issued_amount_changes(attrs, instance):
             changed.append(name)
     if changed:
         raise serializers.ValidationError({name: message for name in sorted(changed)})
+
+
+# What an estimate's client read and accepted, besides its amounts: everything
+# printed on it.
+LOCKED_WHEN_ACCEPTED = frozenset(
+    (
+        "title",
+        "account_id",
+        "contact_id",
+        "client_name",
+        "client_email",
+        "client_phone",
+        "client_address_line",
+        "client_city",
+        "client_state",
+        "client_postcode",
+        "client_country",
+        "issue_date",
+        "expiry_date",
+        "introduction",
+        "notes",
+        "terms",
+    )
+)
+
+
+def refuse_accepted_changes(attrs, estimate):
+    """Refuse to change the wording of an estimate its client has accepted. A
+    value equal to the stored one is not a change."""
+    if estimate is None or not estimate.accepted_by_name:
+        return
+    changed = [
+        name
+        for name in sorted(LOCKED_WHEN_ACCEPTED & attrs.keys())
+        if attrs[name] != getattr(estimate, name)
+    ]
+    if changed:
+        message = "The client accepted this estimate, so it can no longer be changed."
+        raise serializers.ValidationError(dict.fromkeys(changed, message))
 
 
 def validate_document_discount(attrs, instance):
@@ -1272,6 +1318,9 @@ class EstimateListSerializer(serializers.ModelSerializer):
             "deposit_invoice",
             "deposit",
             "approval",
+            "accepted_at",
+            "accepted_by_name",
+            "signature_kind",
             "created_at",
         )
 
@@ -1339,6 +1388,11 @@ class EstimateListSerializer(serializers.ModelSerializer):
         return self.context.get("approvals", {}).get(obj.pk)
 
 
+class EstimateInvoiceRefSerializer(serializers.Serializer):
+    id = serializers.UUIDField()
+    invoice_number = serializers.CharField()
+
+
 class EstimateSerializer(serializers.ModelSerializer):
     """Full Estimate serializer"""
 
@@ -1348,7 +1402,8 @@ class EstimateSerializer(serializers.ModelSerializer):
     # The name only: mobile reads it, the web reads `contact_name` from lists.
     contact = ContactPickerSerializer(read_only=True, allow_null=True)
     opportunity = OpportunityMinimalSerializer(read_only=True, allow_null=True)
-    converted_to_invoice = InvoiceListSerializer(read_only=True, allow_null=True)
+    # Named only, as in the list: seeing an estimate is not access to its invoice.
+    converted_to_invoice = EstimateInvoiceRefSerializer(read_only=True, allow_null=True)
     project = serializers.PrimaryKeyRelatedField(read_only=True, allow_null=True)
     deposit_invoice = serializers.PrimaryKeyRelatedField(
         read_only=True, allow_null=True
@@ -1358,11 +1413,17 @@ class EstimateSerializer(serializers.ModelSerializer):
     assigned_to = ProfileSerializer(read_only=True, many=True)
     teams = TeamsSerializer(read_only=True, many=True)
     is_expired = serializers.BooleanField(read_only=True)
-    public_url = serializers.CharField(read_only=True)
+    public_url = serializers.SerializerMethodField()
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_public_url(self, obj):
+        """The client's link. It accepts or declines the estimate without
+        signing in, so a token that may not write invoices gets null."""
+        return obj.public_url if token_may_write("invoices") else None
 
     class Meta:
         model = Estimate
-        fields = "__all__"
+        exclude = ("public_token",)
 
 
 class EstimateCreateSerializer(serializers.ModelSerializer):
@@ -1454,6 +1515,7 @@ class EstimateCreateSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         """Cross-field validation"""
         refuse_issued_amount_changes(attrs, self.instance)
+        refuse_accepted_changes(attrs, self.instance)
         account_id = attrs.get("account_id")
         contact_id = attrs.get("contact_id")
 

@@ -1,7 +1,7 @@
 # Invoices and estimates
 
 Authenticated routes in `backend/invoices/api_urls.py`, all mounted under `/api/invoices/...`. **The
-DRF views live in `backend/invoices/api_views.py`, not `views.py`**, which is a legacy,
+DRF views live in the `backend/invoices/api_views/` package, not `views.py`**, which is a legacy,
 non-API module in this app. Anonymous client-portal routes are in
 `backend/invoices/public_urls.py`, served by `backend/invoices/public_views.py`, mounted at
 `/api/public/...`. Authorization for every authenticated invoice/estimate/recurring-invoice endpoint
@@ -44,7 +44,7 @@ of why this codebase keeps insisting a permission check be provably tested in bo
 
 ## Invoices
 
-`GET /api/invoices/` (`InvoiceListView.get`, `invoices/api_views.py:176-194`) hand-builds a response
+`GET /api/invoices/` (`InvoiceListView.get`, `invoices/api_views/invoices.py`) hand-builds a response
 with the same `count`/`next`/`previous`/`results` key names DRF's `get_paginated_response()` would
 produce, plus a `totals` block computed over every invoice the caller can see (not just the page or the
 current filter). This is the hand-rolled shape, not the DRF-generated one,
@@ -110,7 +110,8 @@ Three lifecycle actions, each `get_invoice_or_error`-gated and each a `POST` wit
 
 - `POST /api/invoices/{id}/send/` (`InvoiceSendView.post`, `:403-440`) refuses to re-send a `Paid` or
   `Cancelled` invoice (`400`); moves `Draft` → `Sent`, stamps `sent_at`/`is_email_sent`, and queues
-  `send_invoice_to_client`.
+  `send_invoice_to_client`. It goes to `client_email`, else the contact's email; with neither, the
+  answer is `400` and nothing changes.
 - `POST /api/invoices/{id}/mark-paid/` (`InvoiceMarkPaidView.post`, `:443-481`) records a `Payment`.
   It defaults `amount` to the current `amount_due`, `payment_method` to `OTHER`, and `payment_date` to
   today when the caller omits them, but routes the whole thing through
@@ -207,7 +208,7 @@ rate on it: exactly what the deposit invoice will total. A deposit that would to
 deposit: `deposit` is `null` and acceptance drafts no invoice.
 
 `POST /api/invoices/estimates/{id}/send/` (`EstimateSendView.post`, `:1269-1291`) moves `Draft` → `Sent`
-and queues `send_estimate_to_client`. `GET /api/invoices/estimates/{id}/pdf/`
+and queues `send_estimate_to_client`, to the same address an invoice would use. `GET /api/invoices/estimates/{id}/pdf/`
 (`EstimatePDFView.get`, `:1294-1334`) streams the PDF the same way the invoice one does.
 
 ### Estimate approvals
@@ -249,9 +250,9 @@ Existing rows are deleted and recreated (`InvoiceCreateSerializer.update`, `:731
 entirely leaves existing line items untouched.
 
 **Standalone, via `POST /api/invoices/{invoice_id}/line-items/`**
-(`InvoiceLineItemListView.post`, `invoices/api_views.py:653-679`) and
+(`InvoiceLineItemListView.post`, `invoices/api_views/line_items.py`) and
 **`PUT`/`DELETE /api/invoices/{invoice_id}/line-items/{id}/`**
-(`InvoiceLineItemDetailView`, `:682-751`). Both route through `InvoiceLineItemCreateSerializer`
+(`InvoiceLineItemDetailView`, same file). Both route through `InvoiceLineItemCreateSerializer`
 directly, with no wrapping parent-serializer `validate()`, and **neither has an application-code check
 that `product` belongs to the caller's org**: `InvoiceLineItemCreateSerializer` declares no `product`
 field of its own (`invoices/serializer.py:288-304`), so DRF derives a plain
@@ -397,7 +398,9 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   authenticated endpoint generates, `include_payments=True`.
 - `GET /api/public/estimate/{token}/` (`PublicEstimateView.get`), same shape, for
   estimates; also stamps `viewed_at` on first view. It carries `introduction` (`""` when none) and
-  `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects.
+  `deposit` (`{"percent", "amount", "currency"}`, or `null`), and nothing about projects. Once the
+  client accepts, `acceptance` is `{"name", "accepted_at", "signature_kind", "signature_strokes"}`; it is
+  `null` before.
 - `GET /api/public/estimate/{token}/pdf/` (`PublicEstimatePDFView.get`, `:304-344`).
 - `POST /api/public/estimate/{token}/accept/` (`PublicEstimateAcceptView.post`, `:347-430`). The
   authenticated `status` write does not exist for the anonymous caller, so acceptance is its own
@@ -416,6 +419,10 @@ already expired for an org in `Asia/Kolkata` and still acceptable for an org in 
   estimate's people ([Proposals](../features/proposals.md)). The org of every record it makes comes
   from the token; nothing in the body but `name` and `email` reaches them. Any failure rolls the
   whole accept back and answers `500`, so the client can retry. The answer is unchanged.
+  From django-crm 1.74.0 the body may carry `signature`: `{"kind": "typed"}`, or
+  `{"kind": "drawn", "strokes": [[x, y, x, y, ...], ...]}` with whole numbers in a 600 by 240 box and at
+  most 3,000 points. One that cannot be read is `400` and accepts nothing. Without it the estimate is
+  accepted but not signed (`signature_kind` is `""`).
 - `POST /api/public/estimate/{token}/decline/` (`PublicEstimateDeclineView.post`): same
   `Sent`/`Viewed` precondition, no identity capture, sets `status = "Declined"` and `declined_at`,
   and notifies the estimate's people.
@@ -473,10 +480,19 @@ invoices, `estimate_number` is server-generated on first save in the org's chose
 873-889`) additionally return, but never accept as input: `id`, `subtotal`, `discount_amount`,
 `tax_amount`, `total_amount`, `amount_paid`, `amount_due` (all computed by
 `recalculate_totals()`), `sent_at`/`viewed_at`/`paid_at`/`cancelled_at` (invoice) or
-`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*` (estimate), `public_token`,
+`sent_at`/`viewed_at`/`accepted_at`/`declined_at`/`accepted_by_*`/`signature_*` (estimate), `public_token` (invoice),
 `public_url`, `created_by`, `created_at`, `updated_at`, and, on the estimate only,
 `converted_to_invoice` (see [Estimates](#estimates)), `project` and `deposit_invoice` (see
 [Proposals](#proposals)).
+
+From django-crm 1.74.0 an estimate its client has accepted refuses changes to anything printed on it
+(title, account, contact, client details, dates, `introduction`, `notes`, `terms`) with `400`. A value
+equal to the stored one is not a change.
+
+From django-crm 1.69.1 an estimate's `converted_to_invoice` is `{id, invoice_number}`, as in the list,
+and its `public_token` is no longer returned: use `public_url`. That link accepts or declines the estimate
+without signing in, so `public_url` is `null` for the organization API key and for a token without
+`invoices:write`.
 
 ### Recurring schedule dates
 

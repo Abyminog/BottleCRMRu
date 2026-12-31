@@ -223,6 +223,16 @@ describe('createRoutingRule', () => {
     expect(apiRequest.mock.calls[0][1].body.target_team_id).toBeNull();
   });
 
+  it.each([
+    ['', null],
+    ['5', '5'],
+    [undefined, undefined]
+  ])('sends max_open_tickets %j as %j', async (given, sent) => {
+    apiRequest.mockResolvedValue({});
+    await createRoutingRule(event, { ...base, max_open_tickets: given });
+    expect(apiRequest.mock.calls[0][1].body.max_open_tickets).toBe(sent);
+  });
+
   it('filters falsy entries out of target_assignee_ids', async () => {
     apiRequest.mockResolvedValue({});
     await createRoutingRule(event, {
@@ -488,6 +498,15 @@ describe('readConditionRows', () => {
     appendRow(form, 2, { field: 'account', op: 'eq', value: 'Acme' });
     appendRow(form, 0, { field: 'priority', op: 'eq', value: 'Urgent' });
     expect(readConditionRows(form).map((r) => r.field)).toEqual(['priority', 'account']);
+  });
+
+  it('keeps the first of a repeated input and reads the form once', () => {
+    const form = new FormData();
+    appendRow(form, 0, { field: 'priority', op: 'eq', value: 'Urgent' });
+    form.append('condition_value_0', 'Low');
+    const get = vi.spyOn(form, 'get');
+    expect(readConditionRows(form)).toEqual([{ field: 'priority', op: 'eq', value: 'Urgent' }]);
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('ignores form keys that are not indexed condition inputs', () => {
