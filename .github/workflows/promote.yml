@@ -1,5 +1,8 @@
 name: Перенос обновлений
-run-name: ${{ github.event.schedule == '47 2 * * *' && 'Проверка стабильных релизов' || 'Перенос обновлений' }}
+run-name: >-
+  ${{ github.event.schedule == '47 2 * * *' && 'Проверка стабильных релизов' ||
+      github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Sync upstream' && 'Повтор после синхронизации' ||
+      'Перенос обновлений' }}
 
 on:
   schedule:

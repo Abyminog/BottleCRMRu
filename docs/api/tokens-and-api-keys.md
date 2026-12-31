@@ -55,6 +55,10 @@ empty, zero or `null`. **An empty list on a narrow token therefore does not mean
 Add the module's `read` scope to see them. Records of an installed app appear in search only for a
 token holding `*:read`, or one with no scopes.
 
+`POST /api/mcp/` needs no scope of its own, although it is a `POST`. Each tool behind it names the
+scope it needs and refuses a token without it. See
+[AI agents](../integrations/ai-agents.md#connect-an-mcp-client).
+
 A linked record is still named: a ticket shows its account's name and its contacts' names and email
 addresses, and an invoice shows its deal's name but not its amount.
 
@@ -93,6 +97,12 @@ that outlives the token that minted it, so it is on the list for the same reason
 The reason is that both chains defeat revocation. A token that can mint another token cannot be
 revoked, since revoking it leaves whatever it already created working. A token that can read the org
 API key upgrades itself into a permanent org-wide credential that outlives its own revocation.
+
+From django-crm 1.69.1 a token cannot decide who has access either. It is answered `403`, whatever its
+scopes, on adding a member (`POST /api/users/`), on changing a member's role, `has_sales_access` or
+`has_marketing_access` (`PUT` and `PATCH /api/user/{id}/`; sending the stored value back is fine) and on
+switching a member back on (`POST /api/user/{id}/status/`). It may still edit a member's details and
+switch a member off.
 
 An installed Django app that serves its own root under `/api/` extends both lists from its
 `AppConfig.ready()` (1.43.0): `common.scopes.register_resource(name)` makes `name` a scope

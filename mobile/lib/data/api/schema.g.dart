@@ -1554,6 +1554,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/macros/{id}/render/': {
     'POST': <String>{'case_id'},
   },
+  '/api/mcp/': {'POST': null},
   '/api/notifications/': {'GET': <String>{}},
   '/api/notifications/read-all/': {
     'POST': <String>{'before'},
@@ -9605,7 +9606,6 @@ class Estimate {
     this.depositPercent,
     this.startProject,
     this.projectBillingType,
-    this.publicToken,
     this.publicLinkEnabled,
     this.notes,
     this.terms,
@@ -9622,7 +9622,7 @@ class Estimate {
     opportunity: _object(json['opportunity'], OpportunityMinimal.fromJson),
     convertedToInvoice: _object(
       json['converted_to_invoice'],
-      InvoiceList.fromJson,
+      EstimateInvoiceRef.fromJson,
     ),
     project: _string(json['project']),
     depositInvoice: _string(json['deposit_invoice']),
@@ -9670,7 +9670,6 @@ class Estimate {
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
     projectBillingType: _string(json['project_billing_type']),
-    publicToken: _string(json['public_token']),
     publicLinkEnabled: _bool(json['public_link_enabled']),
     notes: _string(json['notes']),
     terms: _string(json['terms']),
@@ -9685,7 +9684,7 @@ class Estimate {
   final AccountPicker? account;
   final ContactPicker? contact;
   final OpportunityMinimal? opportunity;
-  final InvoiceList? convertedToInvoice;
+  final EstimateInvoiceRef? convertedToInvoice;
   final String? project;
   final String? depositInvoice;
   final List<EstimateLineItem>? lineItems;
@@ -9729,7 +9728,6 @@ class Estimate {
   final String? depositPercent;
   final bool? startProject;
   final String? projectBillingType;
-  final String? publicToken;
   final bool? publicLinkEnabled;
   final String? notes;
   final String? terms;
@@ -9992,6 +9990,22 @@ class EstimateDetail {
   final Map<String, dynamic> json;
   final Estimate? estimate;
   final List<CustomFieldDefinition>? customFieldDefinitions;
+}
+
+class EstimateInvoiceRef {
+  const EstimateInvoiceRef(this.json, {this.id, this.invoiceNumber});
+
+  factory EstimateInvoiceRef.fromJson(Map<String, dynamic> json) =>
+      EstimateInvoiceRef(
+        json,
+        id: _string(json['id']),
+        invoiceNumber: _string(json['invoice_number']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? id;
+  final String? invoiceNumber;
 }
 
 class EstimateLineItem {
@@ -14504,6 +14518,25 @@ class MainTask {
   final Map<String, dynamic> json;
   final String? id;
   final String? title;
+}
+
+class McpReply {
+  const McpReply(this.json, {this.jsonrpc, this.id, this.result, this.error});
+
+  factory McpReply.fromJson(Map<String, dynamic> json) => McpReply(
+    json,
+    jsonrpc: _string(json['jsonrpc']),
+    id: _any(json['id']),
+    result: _json(json['result']),
+    error: _json(json['error']),
+  );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final String? jsonrpc;
+  final Object? id;
+  final Map<String, dynamic>? result;
+  final Map<String, dynamic>? error;
 }
 
 class MergeResponse {

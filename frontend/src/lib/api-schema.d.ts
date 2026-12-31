@@ -4224,6 +4224,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mcp/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description The MCP endpoint for AI assistants. Takes one JSON-RPC message. */
+        post: operations["mcp_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/notifications/": {
         parameters: {
             query?: never;
@@ -10959,7 +10976,7 @@ export interface components {
             readonly account: components["schemas"]["AccountPicker"] | null;
             readonly contact: components["schemas"]["ContactPicker"] | null;
             readonly opportunity: components["schemas"]["OpportunityMinimal"] | null;
-            readonly converted_to_invoice: components["schemas"]["InvoiceList"] | null;
+            readonly converted_to_invoice: components["schemas"]["EstimateInvoiceRef"] | null;
             /** Format: uuid */
             readonly project: string | null;
             /** Format: uuid */
@@ -10969,7 +10986,7 @@ export interface components {
             readonly assigned_to: components["schemas"]["Profile"][];
             readonly teams: components["schemas"]["Teams"][];
             readonly is_expired: boolean;
-            readonly public_url: string;
+            readonly public_url: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /**
@@ -11034,7 +11051,6 @@ export interface components {
             /** Start a project when accepted */
             start_project: boolean;
             project_billing_type: components["schemas"]["ProjectBillingTypeEnum"];
-            public_token: string;
             public_link_enabled: boolean;
             notes: string;
             /** Terms & Conditions */
@@ -11195,6 +11211,11 @@ export interface components {
         EstimateDetail: {
             estimate: components["schemas"]["Estimate"];
             custom_field_definitions: components["schemas"]["CustomFieldDefinition"][];
+        };
+        EstimateInvoiceRef: {
+            /** Format: uuid */
+            id: string;
+            invoice_number: string;
         };
         /** @description Serializer for Estimate Line Items */
         EstimateLineItem: {
@@ -13464,6 +13485,16 @@ export interface components {
          * @enum {string}
          */
         MatchEnum: "all" | "any";
+        McpReply: {
+            jsonrpc: string;
+            id: unknown;
+            result?: {
+                [key: string]: unknown;
+            };
+            error?: {
+                [key: string]: unknown;
+            };
+        };
         /**
          * @description * `count` - Count
          *     * `sum` - Total
@@ -27361,6 +27392,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MacroRenderResponse"];
                 };
+            };
+        };
+    };
+    mcp_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpReply"];
+                };
+            };
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
