@@ -24,6 +24,19 @@ class AwaitMirror(Hold):
     """Версия подтверждена, но зеркало ещё не содержит её коммит."""
 
 
+class ManualReview(Hold):
+    """Проверка состоялась, решение по конкретному PR принимает владелец."""
+
+    def __init__(self, pr, code, message):
+        super().__init__(message)
+        self.pr = pr
+        self.code = code
+
+
+class VerificationFailed(Hold):
+    """Проверка текущей пары коммитов завершилась ошибкой."""
+
+
 def require(condition, reason):
     if not condition:
         raise Hold(reason)
@@ -143,10 +156,12 @@ def forget(tag, sha):
 
 RELEASE = re.compile(r"transfer/release/(v\d+\.\d+\.\d+)/([0-9a-f]{40})")
 EXTENSION = re.compile(r"transfer/extensions/([0-9a-f]{40})")
-RISK = re.compile(
-    r"(^|/)(?:\.github|migrations?|alembic|database|postgres(?:ql)?|schema|infra)(?:/|$)"
-    r"|(?:^|/)(?:docker-)?compose[^/]*\.ya?ml$|\.sql$|(?:^|/)Dockerfile(?:\.|$)",
-    re.I,
+REVIEW_RULES = (
+    ("migration", r"(?:^|/)(?:migrations?|alembic|database|postgres(?:ql)?|schema)(?:/|$)|\.sql$",
+     "Проверьте изменения базы данных вручную"),
+    ("automation", r"(?:^|/)\.github(?:/|$)", "Проверьте изменения автоматизации вручную"),
+    ("infrastructure", r"(?:^|/)(?:infra(?:/|$)|(?:docker-)?compose[^/]*\.ya?ml$|Dockerfile(?:\.|$))",
+     "Проверьте изменения инфраструктуры вручную"),
 )
 
 
@@ -206,8 +221,10 @@ def propose(pulls, target, ref, sha, title, *, deferred_tag=None):
             break
         time.sleep(2)
         pr = api(f"pulls/{pr['number']}")
+    if pr.get("mergeable") is False:
+        raise ManualReview(pr, "conflict", "Конфликт Git. Нужна ручная проверка PR")
     if pr.get("mergeable") is not True:
-        print(f"::error::PR #{pr['number']} — Конфликт или неопределённое состояние нового PR")
+        print(f"::error::PR #{pr['number']} — Совместимость нового PR не определена")
         raise Hold("Требуется проверка нового PR")
     return pr
 
@@ -232,7 +249,8 @@ def verify(pr, base):
         require(time.time() - calendar.timegm(time.strptime(run["updated_at"], "%Y-%m-%dT%H:%M:%SZ")) < 7200,
                 "Проверка не завершилась в течение двух часов")
         return None
-    require(run["conclusion"] == "success", "Проверка PR завершилась без успеха")
+    if run["conclusion"] != "success":
+        raise VerificationFailed("Проверка PR завершилась без успеха")
     attempt = f"actions/runs/{run['id']}/attempts/{run['run_attempt']}"
     jobs = api(attempt + "/jobs?per_page=100")
     checks = [job for job in jobs["jobs"] if job["name"] == "verify"]
@@ -247,7 +265,8 @@ def check_pr(pr, bot, target, ref, head, base):
             and pr["head"]["ref"] == ref and pr["head"]["sha"] == head
             and pr["base"]["ref"] == target and pr["base"]["sha"] == base,
             "Изменились автор, статус или коммиты PR")
-    require(pr["mergeable"] is not False, "Конфликт Git. Нужна ручная проверка PR")
+    if pr["mergeable"] is False:
+        raise ManualReview(pr, "conflict", "Конфликт Git. Нужна ручная проверка PR")
 
 
 def merge(pr, bot, target, ref, head, tag=None):
@@ -264,9 +283,11 @@ def merge(pr, bot, target, ref, head, tag=None):
     require(current["mergeable"] is True, "Совместимость PR не определена")
     files = api(path + "/files?per_page=100", pages=True)
     require(len(files) == current["changed_files"] and files, "Состав PR не подтверждён")
-    require(not any(RISK.search(f.get(k, "")) for f in files for k in ("filename", "previous_filename")),
-            "Проверьте миграции, инфраструктуру и изменения автоматизации вручную")
+    require(all(f.get("filename") for f in files), "Не подтверждены пути файлов PR")
     attempt = verify(current, base)
+    for code, pattern, message in REVIEW_RULES:
+        if any(re.search(pattern, f.get(k, ""), re.I) for f in files for k in ("filename", "previous_filename")):
+            raise ManualReview(current, code, message)
     if not attempt:
         print("Ожидание обязательного verify")
         return False
@@ -277,7 +298,7 @@ def merge(pr, bot, target, ref, head, tag=None):
     current = api(path)
     check_pr(current, bot, target, ref, head, base)
     require(current["mergeable"] is True and current["mergeable_state"] == "clean",
-            "GitHub не разрешил автоматическое слияние")
+            "Для автоматического слияния требуется состояние clean")
     result = api(path + "/merge", method="PUT", body={"sha": head, "merge_method": "merge"})
     require(result["merged"] is True, "GitHub отклонил слияние")
     print(f"Перенос PR #{pr['number']} завершён")
@@ -367,10 +388,14 @@ def main():
             continue
         try:
             operation()
+        except ManualReview as exc:
+            pr = exc.pr
+            print(f"::warning::PR #{pr['number']} — [{exc.code} {pr['head']['sha']}] {exc}")
         except Hold as exc:
-            number = pending.get(target, {}).get("number")
-            label = f"PR #{number}" if number else target
-            print(f"::error::{label} — {exc}")
+            pr = pending.get(target)
+            code = "ci" if isinstance(exc, VerificationFailed) else "blocked"
+            label = f"PR #{pr['number']} — [{code} {pr['head']['sha']}]" if pr else target + " —"
+            print(f"::error::{label} {exc}")
             failed = True
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             print(f"::error::Не удалось подтвердить состояние GitHub для {target}")
