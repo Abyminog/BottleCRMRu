@@ -1,0 +1,137 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru'
+    name: Fast-forward upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      workflows: ${{ steps.compare.outputs.workflows }}
+      official_sha: ${{ steps.compare.outputs.official_sha }}
+      fork_sha: ${{ steps.compare.outputs.fork_sha }}
+    permissions:
+      contents: write
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+    steps:
+      - name: Fetch and compare the public branch tips
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          mirror_dir="$RUNNER_TEMP/bottlecrm-mirror"
+          git init --bare --quiet "$mirror_dir"
+          cd "$mirror_dir"
+          git remote add official https://github.com/Django-CRM/Django-CRM.git
+          git remote add fork "https://github.com/${GITHUB_REPOSITORY}.git"
+
+          git fetch --no-tags official '+HEAD:refs/remotes/official/default'
+          git fetch --no-tags fork '+refs/heads/upstream:refs/remotes/fork/upstream'
+          official_sha="$(git rev-parse --verify 'refs/remotes/official/default^{commit}')"
+          fork_sha="$(git rev-parse --verify 'refs/remotes/fork/upstream^{commit}')"
+          if ! git merge-base --is-ancestor "$fork_sha" "$official_sha"; then
+            echo "::error::The upstream branch has diverged from the official default branch."
+            exit 1
+          fi
+
+          printf 'official_sha=%s\n' "$official_sha" >> "$GITHUB_OUTPUT"
+          if [[ "$fork_sha" == "$official_sha" ]]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo "Upstream is current at $official_sha."
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+            echo "fork_sha=$fork_sha" >> "$GITHUB_OUTPUT"
+            if git diff --quiet "$fork_sha" "$official_sha" -- .github/workflows; then
+              echo 'workflows=false' >> "$GITHUB_OUTPUT"
+            else
+              [[ $? == 1 ]] || exit 1
+              echo 'workflows=true' >> "$GITHUB_OUTPUT"
+            fi
+            echo "Upstream can advance from $fork_sha to $official_sha."
+          fi
+
+      - name: Advance the mirror
+        if: steps.compare.outputs.changed == 'true' && steps.compare.outputs.workflows == 'false'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OFFICIAL_SHA: ${{ steps.compare.outputs.official_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$OFFICIAL_SHA" =~ ^[0-9a-f]{40}$ ]]
+          cd "$RUNNER_TEMP/bottlecrm-mirror"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --no-follow-tags fork "$OFFICIAL_SHA:refs/heads/upstream"
+
+      - name: Verify the public branch
+        if: steps.compare.outputs.workflows != 'true'
+        shell: bash
+        env:
+          OFFICIAL_SHA: ${{ steps.compare.outputs.official_sha }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/bottlecrm-mirror"
+          actual="$(git ls-remote --exit-code fork refs/heads/upstream)"
+          expected="$(printf '%s\trefs/heads/upstream' "$OFFICIAL_SHA")"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "::error::The public upstream branch does not match the fetched official SHA."
+            exit 1
+          fi
+          echo "Verified upstream at $OFFICIAL_SHA."
+
+  sync-workflows:
+    needs: sync
+    if: needs.sync.outputs.workflows == 'true' && github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru'
+    name: Fast-forward upstream with workflow changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: branch-transfers
+    permissions: {}
+    env:
+      GIT_TERMINAL_PROMPT: '0'
+      OFFICIAL_SHA: ${{ needs.sync.outputs.official_sha }}
+      FORK_SHA: ${{ needs.sync.outputs.fork_sha }}
+    steps:
+      - name: Recheck both public branch tips without checking out code
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$OFFICIAL_SHA" =~ ^[0-9a-f]{40}$ && "$FORK_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git init --bare --quiet mirror.git
+          cd mirror.git
+          git remote add fork "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags https://github.com/Django-CRM/Django-CRM.git HEAD
+          [[ "$(git rev-parse FETCH_HEAD)" == "$OFFICIAL_SHA" ]]
+          [[ "$(git ls-remote --exit-code fork refs/heads/upstream)" == "$FORK_SHA"$'\t'refs/heads/upstream ]]
+          git merge-base --is-ancestor "$FORK_SHA" "$OFFICIAL_SHA"
+
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.TRANSFER_CLIENT_ID }}
+          private-key: ${{ secrets.TRANSFER_PRIVATE_KEY }}
+          permission-contents: write
+          permission-workflows: write
+
+      - name: Advance only upstream and verify the resulting SHA
+        shell: bash
+        working-directory: mirror.git
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --no-follow-tags fork "$OFFICIAL_SHA:refs/heads/upstream"
+          [[ "$(git ls-remote --exit-code fork refs/heads/upstream)" == "$OFFICIAL_SHA"$'\t'refs/heads/upstream ]]

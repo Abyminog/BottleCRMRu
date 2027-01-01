@@ -1,0 +1,246 @@
+name: Build runtime images and trial APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full commit SHA from l10n-ru or extensions
+        type: string
+        required: true
+      branch:
+        description: Branch containing the commit
+        required: true
+        type: choice
+        options: [l10n-ru, extensions]
+      publish:
+        description: Publish verified images to GHCR and attach a trial APK
+        type: boolean
+        default: false
+
+permissions: {}
+
+env:
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  BRANCH: ${{ inputs.branch }}
+
+jobs:
+  build:
+    if: github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      checksum: ${{ steps.archive.outputs.checksum }}
+      cache_key: ${{ steps.archive.outputs.cache_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source and export a clean tree
+        run: |
+          set -euo pipefail
+          bash .github/scripts/export-source.sh
+          mkdir "$RUNNER_TEMP/notices"
+          cp "$RUNNER_TEMP/source/LICENSE" "$RUNNER_TEMP/notices/LICENSE"
+      - name: Build both runtime stages with license and origin metadata
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/source"
+          for component in backend frontend; do
+            context=.
+            if [[ "$component" == frontend ]]; then context=frontend; fi
+            {
+              cat "$context/Dockerfile"
+              printf '\nCOPY --from=notices /LICENSE /usr/share/doc/bottlecrm/LICENSE\n'
+            } | docker build --platform linux/amd64 --target runtime --pull \
+              --build-context "notices=$RUNNER_TEMP/notices" \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+              --label org.opencontainers.image.licenses=MIT \
+              -t "ghcr.io/django-crm/bottlecrm-$component:ci" -f - "$context"
+          done
+      - name: Verify the production stack with fresh PostgreSQL and Redis
+        run: |
+          cd "$RUNNER_TEMP/source"
+          bash "$GITHUB_WORKSPACE/.github/scripts/check-stack.sh"
+      - name: Export only tested images
+        if: inputs.publish
+        id: archive
+        run: |
+          set -euo pipefail
+          docker image save -o runtime.tar ghcr.io/django-crm/bottlecrm-{backend,frontend}:ci
+          echo "checksum=$(sha256sum runtime.tar | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "cache_key=runtime-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: inputs.publish
+        with:
+          path: runtime.tar
+          key: ${{ steps.archive.outputs.cache_key }}
+
+  android:
+    if: github.repository == 'Abyminog/BottleCRMRu' && github.ref == 'refs/heads/l10n-ru' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      checksum: ${{ steps.trial.outputs.checksum }}
+      certificate: ${{ steps.trial.outputs.certificate }}
+      app_id: ${{ steps.trial.outputs.app_id }}
+      cache_key: ${{ steps.trial.outputs.cache_key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source and export a clean tree
+        run: bash .github/scripts/export-source.sh
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: false
+      - name: Select JDK 21 for Flutter and Android Lint
+        run: |
+          set -euo pipefail
+          # The release lint parser calls List.removeLast(), added in Java 21.
+          jdk="${JAVA_HOME_21_X64:?JDK 21 is required for Android Lint}"
+          "$jdk/bin/java" -version
+          flutter config --jdk-dir="$jdk"
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
+      - name: Build, sign and verify the trial APK
+        id: trial
+        run: |
+          set -euo pipefail
+          bash .github/scripts/build-trial-apk.sh
+          echo "cache_key=trial-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: inputs.publish
+        with:
+          path: trial.apk
+          key: ${{ steps.trial.outputs.cache_key }}
+
+  publish:
+    if: inputs.publish && needs.build.result == 'success' && needs.android.result == 'success'
+    needs: [build, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      packages: write
+    env:
+      APK_SHA: ${{ needs.android.outputs.checksum }}
+      CERT_SHA: ${{ needs.android.outputs.certificate }}
+      APP_ID: ${{ needs.android.outputs.app_id }}
+    steps:
+      - name: Require both builds from the current attempt
+        env:
+          IMAGES_KEY: ${{ needs.build.outputs.cache_key }}
+          APK_KEY: ${{ needs.android.outputs.cache_key }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGES_KEY" == "runtime-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          [[ "$APK_KEY" == "trial-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          [[ "$APK_SHA" =~ ^[0-9a-f]{64}$ && "$CERT_SHA" =~ ^[0-9a-f]{64}$ ]]
+          case "$BRANCH:$APP_ID" in
+            l10n-ru:io.bottlecrm.ru.trial|extensions:io.bottlecrm.extensions.trial) ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: apk
+        with:
+          path: trial.apk
+          key: ${{ needs.android.outputs.cache_key }}
+          fail-on-cache-miss: true
+      - name: Verify the transferred APK
+        env:
+          EXACT_MATCH: ${{ steps.apk.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          [[ "$EXACT_MATCH" == true ]]
+          mkdir bundle
+          mv trial.apk bundle/
+          cd bundle
+          printf '%s  trial.apk\n' "$APK_SHA" > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: restore
+        with:
+          path: runtime.tar
+          key: ${{ needs.build.outputs.cache_key }}
+          fail-on-cache-miss: true
+      - name: Check archive and both images before login
+        env:
+          EXACT_MATCH: ${{ steps.restore.outputs.cache-hit }}
+          CHECKSUM: ${{ needs.build.outputs.checksum }}
+        run: |
+          set -euo pipefail
+          [[ "$EXACT_MATCH" == true && "$CHECKSUM" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  runtime.tar\n' "$CHECKSUM" | sha256sum --check
+          docker image load -i runtime.tar
+          for component in backend frontend; do
+            image="ghcr.io/django-crm/bottlecrm-$component:ci"
+            [[ "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$image")" == linux/amd64 ]]
+            [[ "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" == "$SOURCE_SHA" ]]
+          done
+      - name: Push to the fork namespace and pull back by digest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          for component in backend frontend; do
+            image="ghcr.io/django-crm/bottlecrm-$component:ci"
+            repo="ghcr.io/${GITHUB_REPOSITORY,,}-$component"
+            tag="$repo:$BRANCH-sha-$SOURCE_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            expected="$(docker image inspect -f '{{.Id}}' "$image")"
+            docker tag "$image" "$tag"
+            docker push "$tag" | tee "$RUNNER_TEMP/push.log"
+            digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/push.log")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            docker pull --platform linux/amd64 "$repo@$digest"
+            [[ "$(docker image inspect -f '{{.Id}}' "$repo@$digest")" == "$expected" ]]
+            echo "$component=$repo@$digest" >> "$RUNNER_TEMP/images.txt"
+          done
+          {
+            echo "Source: $BRANCH at $SOURCE_SHA (attempt $GITHUB_RUN_ATTEMPT)"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/images.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Record the verified outputs
+        run: |
+          set -euo pipefail
+          images="$RUNNER_TEMP/images.txt"
+          backend="$(sed -n 's/^backend=//p' "$images")"
+          frontend="$(sed -n 's/^frontend=//p' "$images")"
+          [[ "$backend" =~ ^ghcr\.io/abyminog/bottlecrmru-backend@sha256:[0-9a-f]{64}$ ]]
+          [[ "$frontend" =~ ^ghcr\.io/abyminog/bottlecrmru-frontend@sha256:[0-9a-f]{64}$ ]]
+          jq -n --arg backend "$backend" --arg frontend "$frontend" '
+            {
+              repository: env.GITHUB_REPOSITORY, workflow_ref: env.GITHUB_REF,
+              workflow_sha: env.GITHUB_SHA, source_branch: env.BRANCH, source_sha: env.SOURCE_SHA,
+              run_id: env.GITHUB_RUN_ID, run_attempt: env.GITHUB_RUN_ATTEMPT,
+              url: (env.GITHUB_SERVER_URL + "/" + env.GITHUB_REPOSITORY + "/actions/runs/" +
+                    env.GITHUB_RUN_ID + "/attempts/" + env.GITHUB_RUN_ATTEMPT),
+              images: {backend: $backend, frontend: $frontend, platform: "linux/amd64"},
+              android: {file: "trial.apk", application_id: env.APP_ID, sha256: env.APK_SHA,
+                        certificate_sha256: env.CERT_SHA, signing: "ephemeral"},
+              checks: {source: "passed", stack: "passed", android: "passed", registry: "passed"}
+            }' > bundle/manifest.json
+      - name: Attach the trial APK and matching manifest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trial-${{ inputs.branch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            bundle/trial.apk
+            bundle/SHA256SUMS
+            bundle/manifest.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

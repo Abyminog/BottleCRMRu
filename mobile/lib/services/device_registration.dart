@@ -89,6 +89,13 @@ class DeviceRegistration {
     if (forget) await push.deleteToken();
   }
 
+  void disconnect() {
+    _signingOut = true;
+    _registered = null;
+    unawaited(_refreshes?.cancel());
+    _refreshes = null;
+  }
+
   /// Ends the sign-out guard, so the next sign-in registers again.
   void finishSignOut() => _signingOut = false;
 }

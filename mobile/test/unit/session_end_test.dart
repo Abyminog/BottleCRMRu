@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/contacts_provider.dart';
@@ -10,6 +11,7 @@ import 'package:bottle_crm/services/api_service.dart';
 import 'package:bottle_crm/services/auth_service.dart';
 import 'package:bottle_crm/services/device_registration.dart';
 import 'package:bottle_crm/services/push_messaging.dart';
+import 'package:bottle_crm/services/token_storage.dart';
 import 'package:bottle_crm/utils/web_uri.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -45,7 +47,7 @@ http.Response _json(Object body, [int status = 200]) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const store = FlutterSecureStorage();
+  final store = TokenStorage(origin: ApiConfig.baseUrl);
   final expired = _token(1000);
   final live = _token(4000000000);
 
@@ -72,11 +74,8 @@ void main() {
     PushMessaging.instance = savedPush;
   });
 
-  void storeSession({required String refresh}) {
-    FlutterSecureStorage.setMockInitialValues({
-      'jwt_token': expired,
-      'refresh_token': refresh,
-    });
+  Future<void> storeSession({required String refresh}) async {
+    await store.write(access: expired, refresh: refresh);
     SharedPreferences.setMockInitialValues({
       'user_data': jsonEncode({'id': 'a', 'email': 'a@x.co'}),
       'organizations': jsonEncode([
@@ -94,7 +93,7 @@ void main() {
     ('no network, two weeks on', expired, null, false),
   ]) {
     test('opening the app with $what: signed in is $signedIn', () async {
-      storeSession(refresh: refresh);
+      await storeSession(refresh: refresh);
       ApiService().setClientForTesting(
         MockClient((_) async {
           if (answer == null) throw http.ClientException('offline');
@@ -108,7 +107,7 @@ void main() {
 
   test('a sign-in over a held session ends that one first', () async {
     PushMessaging.instance = _Push();
-    storeSession(refresh: live);
+    await storeSession(refresh: live);
     var online = false;
     final sent = <String>[];
     ApiService().setClientForTesting(
@@ -145,7 +144,7 @@ void main() {
     );
     expect(sent.where((s) => s.startsWith('DELETE')), hasLength(1));
     expect(AuthService().currentUser?.email, 'b@y.co');
-    expect(await store.read(key: 'refresh_token'), 'b-refresh');
+    expect((await store.read()).refresh, 'b-refresh');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(AuthService.ticketFiltersKey), isNull);
   });
@@ -181,7 +180,7 @@ void main() {
     await screen;
 
     expect(AuthService().isLoggedIn, isFalse);
-    expect(await store.read(key: 'refresh_token'), isNull);
+    expect((await store.read()).refresh, isNull);
     expect(ended, ['first', 'second']);
   });
 
