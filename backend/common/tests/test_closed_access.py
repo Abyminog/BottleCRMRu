@@ -108,13 +108,34 @@ def test_disable_revokes_access_and_refresh_even_after_activation(org_a):
     assert sign_in(APIClient(), "USER", password).status_code == 200
 
 
+def test_signed_in_user_cannot_request_estimate_email(org_a, mailoutbox):
+    client, _, _, _ = signed_in("USER", org_a)
+    with patch("invoices.public_views.new_code") as issue:
+        response = client.post("/api/public/estimate/example/code/", {}, format="json")
+    assert response.status_code == 403
+    issue.assert_not_called()
+    assert not mailoutbox
+
+
 def test_mail_tasks_never_publish_or_run(mailoutbox):
     from cases.tasks import send_email_to_assigned_user as case_mail
     from common.tasks import send_magic_link_email
+    from invoices.tasks import (
+        send_estimate_approval_email,
+        send_signed_copies,
+        send_signing_code,
+    )
     from tasks.celery_tasks import send_email_to_assigned_user as task_mail
 
     with patch("celery.Task.apply_async") as publish:
-        for task in (case_mail, task_mail, send_magic_link_email):
+        for task in (
+            case_mail,
+            task_mail,
+            send_magic_link_email,
+            send_estimate_approval_email,
+            send_signing_code,
+            send_signed_copies,
+        ):
             with patch.object(task, "run") as run:
                 task.delay()
                 task()
