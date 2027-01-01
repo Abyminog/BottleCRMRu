@@ -1779,6 +1779,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'auto_close_children_on_parent_close',
       'city',
       'company_name',
+      'confirm_signer_email',
       'country',
       'csat_enabled',
       'default_country',
@@ -1941,8 +1942,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   },
   '/api/public/estimate/{token}/': {'GET': <String>{}},
   '/api/public/estimate/{token}/accept/': {
-    'POST': <String>{'email', 'name', 'signature'},
+    'POST': <String>{'code', 'email', 'name', 'signature', 'version'},
   },
+  '/api/public/estimate/{token}/code/': {'POST': <String>{}},
   '/api/public/estimate/{token}/decline/': {'POST': <String>{}},
   '/api/public/estimate/{token}/pdf/': {'GET': <String>{}},
   '/api/public/forms/{org_id}/{form_id}/embed.js': {'GET': <String>{}},
@@ -10001,6 +10003,8 @@ class Estimate {
     this.acceptedUserAgent,
     this.signatureKind,
     this.signatureStrokes,
+    this.acceptedEmailConfirmed,
+    this.signingSecret,
     this.introduction,
     this.depositPercent,
     this.startProject,
@@ -10067,6 +10071,8 @@ class Estimate {
     acceptedUserAgent: _string(json['accepted_user_agent']),
     signatureKind: _string(json['signature_kind']),
     signatureStrokes: _any(json['signature_strokes']),
+    acceptedEmailConfirmed: _bool(json['accepted_email_confirmed']),
+    signingSecret: _any(json['signing_secret']),
     introduction: _string(json['introduction']),
     depositPercent: _string(json['deposit_percent']),
     startProject: _bool(json['start_project']),
@@ -10127,6 +10133,8 @@ class Estimate {
   final String? acceptedUserAgent;
   final String? signatureKind;
   final Object? signatureStrokes;
+  final bool? acceptedEmailConfirmed;
+  final Object? signingSecret;
   final String? introduction;
   final String? depositPercent;
   final bool? startProject;
@@ -15423,6 +15431,8 @@ class OpportunityKanbanCard {
     this.stageChangedAt,
     this.nextActivity,
     this.canMove,
+    this.stepsDone,
+    this.stepsTotal,
     this.createdAt,
     this.updatedAt,
   });
@@ -15457,6 +15467,8 @@ class OpportunityKanbanCard {
         stageChangedAt: _string(json['stage_changed_at']),
         nextActivity: _object(json['next_activity'], NextActivity.fromJson),
         canMove: _bool(json['can_move']),
+        stepsDone: _int(json['steps_done']),
+        stepsTotal: _int(json['steps_total']),
         createdAt: _string(json['created_at']),
         updatedAt: _string(json['updated_at']),
       );
@@ -15484,6 +15496,8 @@ class OpportunityKanbanCard {
   final String? stageChangedAt;
   final NextActivity? nextActivity;
   final bool? canMove;
+  final int? stepsDone;
+  final int? stepsTotal;
   final String? createdAt;
   final String? updatedAt;
 }
@@ -16436,6 +16450,7 @@ class OrgSettings {
     this.numberDatePart,
     this.numberPadding,
     this.invoiceNumberStart,
+    this.confirmSignerEmail,
     this.leadReminderMinutes,
     this.leadReminderBusinessHours,
     this.vertical,
@@ -16473,6 +16488,7 @@ class OrgSettings {
     numberDatePart: _string(json['number_date_part']),
     numberPadding: _int(json['number_padding']),
     invoiceNumberStart: _int(json['invoice_number_start']),
+    confirmSignerEmail: _bool(json['confirm_signer_email']),
     leadReminderMinutes: _int(json['lead_reminder_minutes']),
     leadReminderBusinessHours: _bool(json['lead_reminder_business_hours']),
     vertical: _string(json['vertical']),
@@ -16508,6 +16524,7 @@ class OrgSettings {
   final String? numberDatePart;
   final int? numberPadding;
   final int? invoiceNumberStart;
+  final bool? confirmSignerEmail;
   final int? leadReminderMinutes;
   final bool? leadReminderBusinessHours;
   final String? vertical;
@@ -18272,6 +18289,8 @@ class PublicEstimate {
     this.clientAddress,
     this.deposit,
     this.acceptance,
+    this.version,
+    this.confirmEmail,
   });
 
   factory PublicEstimate.fromJson(Map<String, dynamic> json) => PublicEstimate(
@@ -18307,6 +18326,8 @@ class PublicEstimate {
     ),
     deposit: _object(json['deposit'], EstimateDeposit.fromJson),
     acceptance: _object(json['acceptance'], PublicEstimateAcceptance.fromJson),
+    version: _string(json['version']),
+    confirmEmail: _string(json['confirm_email']),
   );
 
   /// The object as received, for handing it to its own model.
@@ -18336,6 +18357,8 @@ class PublicEstimate {
   final PublicEstimateAddress? clientAddress;
   final EstimateDeposit? deposit;
   final PublicEstimateAcceptance? acceptance;
+  final String? version;
+  final String? confirmEmail;
 }
 
 class PublicEstimateAcceptance {
