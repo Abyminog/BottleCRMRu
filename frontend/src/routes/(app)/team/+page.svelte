@@ -141,6 +141,16 @@
 {/snippet}
 
 {#snippet access(m: Person)}
+  {#if data.closed && !m.is_you && m.is_active}
+    <details>
+      <summary>Reset password</summary>
+      <form method="POST" action="?/resetPassword" use:enhance={working}>
+        <input type="hidden" name="userId" value={m.user_id} />
+        <label>Temporary password<input class="v2-input" name="password" type="password" autocomplete="new-password" required /></label>
+        <button class="v2-btn v2-btn-sm" disabled={busy}>Reset and sign out all devices</button>
+      </form>
+    </details>
+  {/if}
   <!-- Activate / deactivate. The last active admin cannot
                            be deactivated; the server refuses it with a 400. -->
   <form method="POST" action="?/setStatus" use:enhance={working}>
@@ -183,7 +193,7 @@
     {/snippet}
     {#snippet actions()}
       <button class="v2-btn v2-btn-primary" onclick={() => (inviting = !inviting)}>
-        <UserPlus />Invite
+        <UserPlus />{data.closed ? 'Add member' : 'Invite'}
       </button>
     {/snippet}
   </PageHeader>
@@ -222,6 +232,10 @@
           style="padding:14px 15px;margin-bottom:18px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"
         >
           <div style="flex:1;min-width:220px">
+            {#if data.closed}
+              <label class="v2-label">Login<input name="login" class="v2-input" maxlength="64" required autocomplete="off" /></label>
+              <label class="v2-label">Temporary password<input name="password" type="password" class="v2-input" autocomplete="new-password" required /></label>
+            {:else}
             <label class="v2-label" for="invite-email" style="display:block;margin-bottom:4px">
               Invite by email
             </label>
@@ -234,6 +248,7 @@
               style="width:100%"
               placeholder="name@company.com"
             />
+            {/if}
           </div>
           <div>
             <label class="v2-label" for="invite-role" style="display:block;margin-bottom:4px">
@@ -245,7 +260,7 @@
               {/each}
             </select>
           </div>
-          <button class="v2-btn v2-btn-primary" disabled={busy}>Send invite</button>
+          <button class="v2-btn v2-btn-primary" disabled={busy}>{data.closed ? 'Add member' : 'Send invite'}</button>
           <button type="button" class="v2-btn" disabled={busy} onclick={() => (inviting = false)}>
             Cancel
           </button>
@@ -265,9 +280,10 @@
           class="v2-sub"
           style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
         >
-          {form.invited} is a member now. They show below as “never” signed in until they log in with
-          that email.
+          {form.invited} is a member now. {data.closed ? 'They must change the temporary password at sign-in.' : 'They can now sign in by email.'}
         </p>
+      {:else if form?.reset}
+        <p role="status">Temporary password set. Previous sessions revoked.</p>
       {:else if form?.error}
         <div style="margin-bottom:16px">
           <NextAction label="That did not work" text={form.error} tone="rust" />
@@ -313,7 +329,7 @@
                     <Avatar name={m.name} size={32} />
                     <div class="v2-line-body">
                       <span class="v2-line-title">{m.name}{m.is_you ? ', you' : ''}</span>
-                      <span class="v2-line-meta" title={m.email}>{m.email}</span>
+                      {#if !data.closed}<span class="v2-line-meta" title={m.email}>{m.email}</span>{/if}
                     </div>
                     <Pill tone={m.is_active ? ROLE_TONE[m.role] : 'slate'}>
                       {m.is_active ? ROLE_LABEL[m.role] : 'Deactivated'}
@@ -370,7 +386,7 @@
                                   , you
                                 </span>{/if}
                             </span>
-                            <span class="v2-table-secondary" style="display:block">{m.email}</span>
+                            {#if !data.closed}<span class="v2-table-secondary" style="display:block">{m.email}</span>{/if}
                           </span>
                         </span>
                       </td>

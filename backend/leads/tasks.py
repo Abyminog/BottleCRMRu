@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from business_hours.calendar import add_business_hours
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Org, Profile
 from common.modules import module_is_available
 from common.push import push_configured
@@ -27,7 +28,7 @@ REMINDER_WINDOW = timedelta(hours=24)
 BUSINESS_WINDOW = timedelta(days=14)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email(
     subject,
     html_content,
@@ -61,7 +62,7 @@ def send_email(
     email.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_to_assigned_user(recipients, lead_id, org_id, source=""):
     """Send Mail To Users When they are assigned to a lead"""
     set_rls_context(org_id)
@@ -96,7 +97,7 @@ def send_email_to_assigned_user(recipients, lead_id, org_id, source=""):
                 )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_enquired_again_email(org_id, lead_id=None, contact_id=None, channel_label=""):
     """Tell a lead's active owners, or the owners of the contact a converted
     lead became, that the person enquired again.

@@ -1,6 +1,7 @@
 import re
 
 from disposable_email_domains import blocklist as disposable_domains
+from django.conf import settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
@@ -83,6 +84,9 @@ class OrgAwareRefreshToken(RefreshToken):
             # Build display name from email (User model doesn't have first/last name)
             token["user_name"] = user.email.split("@")[0] if user.email else ""
             token["user_profile_pic"] = user.profile_pic or ""
+            if settings.CLOSED_ACCESS and hasattr(user, "localaccount"):
+                token["local_version"] = user.localaccount.session_version
+                token["user_name"] = user.name
 
         # Add org context to the token payload
         if org:
@@ -1336,7 +1340,9 @@ class UserCreateSwaggerSerializer(serializers.Serializer):
 
     ROLE_CHOICES = ["ADMIN", "MANAGER", "USER"]
 
-    email = serializers.CharField(max_length=1000, required=True)
+    email = serializers.CharField(max_length=1000, required=False)
+    login = serializers.CharField(max_length=64, required=False)
+    password = serializers.CharField(write_only=True, required=False)
     role = serializers.ChoiceField(choices=ROLE_CHOICES, required=True)
     phone = serializers.CharField(
         max_length=12, required=False, allow_blank=True, allow_null=True
