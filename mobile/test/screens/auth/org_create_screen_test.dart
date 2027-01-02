@@ -1,7 +1,9 @@
+import 'package:bottle_crm/config/api_config.dart';
 import 'package:bottle_crm/core/theme/theme.dart';
 import 'package:bottle_crm/data/models/auth_response.dart';
 import 'package:bottle_crm/data/models/org_app.dart';
 import 'package:bottle_crm/data/models/org_settings.dart';
+import 'package:bottle_crm/providers/access_mode.dart';
 import 'package:bottle_crm/providers/auth_provider.dart';
 import 'package:bottle_crm/providers/org_apps_provider.dart';
 import 'package:bottle_crm/providers/settings_provider.dart';
@@ -29,7 +31,7 @@ void main() {
       await tester.pumpWidget(
         _host(const OrgSelectionScreen(), orgs: const []),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.text('Create an organization'), findsOneWidget);
       expect(find.text('Delete account'), findsOneWidget);
@@ -42,12 +44,28 @@ void main() {
           orgs: const [Organization(id: 'org-1', name: 'Acme', role: 'ADMIN')],
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       // Belonging to one org does not mean you cannot start another, which is
       // what the web has always allowed from the same screen.
       expect(find.text('Create an organization'), findsOneWidget);
       expect(find.text('Acme'), findsOneWidget);
+    });
+
+    testWidgets('a closed server only offers existing organizations', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const OrgSelectionScreen(),
+          orgs: const [Organization(id: 'org-1', name: 'Acme')],
+          closed: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Acme'), findsOneWidget);
+      expect(find.text('Create an organization'), findsNothing);
     });
   });
 
@@ -173,11 +191,19 @@ void main() {
       expect(find.text('Delete account'), findsNothing);
     });
 
-    testWidgets('the picker gives way to it only when there is nothing to '
-        'pick', (tester) async {
-      Future<String> landing(List<Organization> orgs) async {
+    testWidgets('only an open server sends an empty picker to creation', (
+      tester,
+    ) async {
+      Future<String> landing(
+        List<Organization> orgs, {
+        bool closed = false,
+        String location = AppRoutes.orgSelection,
+      }) async {
         final container = ProviderContainer(
           overrides: [
+            accessModeProvider(ApiConfig.baseUrl).overrideWith(
+              (ref) async => closed,
+            ),
             authProvider.overrideWith(() => _FakeAuth(orgs)),
             orgPacksProvider.overrideWith((ref) async => const []),
           ],
@@ -193,9 +219,14 @@ void main() {
             ),
           ),
         );
-        router.go(AppRoutes.orgSelection);
-        await tester.pump();
-        await tester.pump(const Duration(seconds: 1));
+        router.go(location);
+        await tester.pumpAndSettle();
+        if (closed) {
+          expect(find.byType(OrgSelectionScreen), findsOneWidget);
+          expect(find.byType(OrgCreateScreen), findsNothing);
+          expect(find.text('Create an organization'), findsNothing);
+          expect(find.byTooltip('Sign Out'), findsOneWidget);
+        }
         final path = router.state.matchedLocation;
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
@@ -205,6 +236,11 @@ void main() {
       expect(await landing(const []), AppRoutes.orgCreate);
       expect(
         await landing(const [Organization(id: 'org-1', name: 'Acme')]),
+        AppRoutes.orgSelection,
+      );
+      expect(await landing(const [], closed: true), AppRoutes.orgSelection);
+      expect(
+        await landing(const [], closed: true, location: AppRoutes.orgCreate),
         AppRoutes.orgSelection,
       );
     });
@@ -299,9 +335,14 @@ void main() {
   });
 }
 
-Widget _host(Widget screen, {List<Organization> orgs = const []}) =>
+Widget _host(
+  Widget screen, {
+  List<Organization> orgs = const [],
+  bool closed = false,
+}) =>
     ProviderScope(
       overrides: [
+        accessModeProvider(ApiConfig.baseUrl).overrideWith((ref) async => closed),
         authProvider.overrideWith(() => _FakeAuth(orgs)),
         orgPacksProvider.overrideWith((ref) async => const <VerticalPack>[]),
       ],

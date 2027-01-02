@@ -14,6 +14,7 @@ from automation.limits import RUN_RETENTION_DAYS
 from automation.models import FAILED, AutomationRule, AutomationRun, AutomationWait
 from automation.validation import active_people
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Org
 from common.tasks import clear_rls_context, set_rls_context
 
@@ -47,7 +48,7 @@ def mark_email_failed(org_id, run_id, step):
     notify_failure(run.rule, EMAIL_FAILED)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_member_email(profile_ids, subject, text, path, org_id, run_id=None, step=None):
     """Email `text` and a link to `path` to each active member of the org in `profile_ids`.
 

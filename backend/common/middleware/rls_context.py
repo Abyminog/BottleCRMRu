@@ -167,6 +167,8 @@ class RequireOrgContext:
     # health check return 403 and the service read as down. Exact match: nothing
     # should hang off /healthz/.
     EXEMPT_EXACT_PATHS = [
+        "/api/auth/local/",
+        "/api/auth/mode/",
         "/healthz/",
         "/api/packs/",
         "/api/auth/logout/",
