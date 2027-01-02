@@ -235,6 +235,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    final mode = ref.watch(accessModeProvider(ApiConfig.baseUrl));
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
@@ -253,7 +254,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Spacer(flex: 3),
-                          _buildHeader(),
+                          _buildHeader(showRegistration: mode.value == false),
                           const Spacer(flex: 4),
                           Text(
                             ApiConfig.baseUrl,
@@ -267,41 +268,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             child: const Text('Change server'),
                           ),
                           const SizedBox(height: 12),
-                          ref
-                              .watch(accessModeProvider(ApiConfig.baseUrl))
-                              .when(
-                                loading: () => const Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                                error: (_, _) => TextButton(
-                                  onPressed: () => ref.invalidate(
-                                    accessModeProvider(ApiConfig.baseUrl),
-                                  ),
-                                  child: const Text('Retry sign-in options'),
-                                ),
-                                data: (closed) => closed
-                                    ? _localForm()
-                                    : Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (ApiConfig
-                                              .googleServerClientId
-                                              .isNotEmpty) ...[
-                                            _buildGoogleButton(),
-                                            const SizedBox(height: 12),
-                                          ],
-                                          if (ref
-                                                  .watch(_microsoftAvailable(ApiConfig.baseUrl))
-                                                  .value ==
-                                              true) ...[
-                                            _buildMicrosoftButton(),
-                                            const SizedBox(height: 12),
-                                          ],
-                                          _buildMagicLinkButton(),
-                                        ],
-                                      ),
+                          mode.when(
+                            loading: () => const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                            error: (_, _) => TextButton(
+                              onPressed: () => ref.invalidate(
+                                accessModeProvider(ApiConfig.baseUrl),
                               ),
+                              child: const Text('Retry sign-in options'),
+                            ),
+                            data: (closed) => closed
+                                ? _localForm()
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      if (ApiConfig
+                                          .googleServerClientId
+                                          .isNotEmpty) ...[
+                                        _buildGoogleButton(),
+                                        const SizedBox(height: 12),
+                                      ],
+                                      if (ref
+                                              .watch(_microsoftAvailable(ApiConfig.baseUrl))
+                                              .value ==
+                                          true) ...[
+                                        _buildMicrosoftButton(),
+                                        const SizedBox(height: 12),
+                                      ],
+                                      _buildMagicLinkButton(),
+                                    ],
+                                  ),
+                          ),
                           const Spacer(flex: 2),
                           _buildFooter(),
                           const SizedBox(height: 8),
@@ -318,7 +317,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader({required bool showRegistration}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -344,7 +343,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         ),
         const SizedBox(height: 10),
         Text(
-          'Sign in to BottleCRM.',
+          showRegistration
+              ? 'Sign in, or start a free account the same way.'
+              : 'Sign in to BottleCRM.',
           textAlign: TextAlign.center,
           style: AppTypography.body.copyWith(
             color: AppColors.textSecondary,
