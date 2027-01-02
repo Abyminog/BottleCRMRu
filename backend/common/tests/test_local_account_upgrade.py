@@ -9,7 +9,10 @@ from common.models import LocalAccount
 from invoices.models import Estimate
 
 
-def test_microsoft_upgrade_joins_both_account_branches():
+def test_microsoft_upgrade_joins_both_account_branches(settings):
+    # The SQLite fixture disables migration discovery during database setup.
+    # Read the on-disk graph for this test without applying migrations.
+    settings.MIGRATION_MODULES = {}
     loader = MigrationLoader(None)
     merge = ("common", "0089_merge_local_account_microsoft")
     assert not loader.detect_conflicts()
