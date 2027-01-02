@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from common.links import frontend_url
 from common.locks import lock_key
+from common.mail_task import MailTask
 from common.models import (
     MagicLinkToken,
     Notification,
@@ -65,7 +66,7 @@ def clear_rls_context():
         cursor.execute("SELECT set_config('app.current_org', '', false)")
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_welcome_email(user_id):
     """Send welcome email to newly created users."""
     user_obj = User.objects.filter(id=user_id).first()
@@ -96,7 +97,7 @@ def send_welcome_email(user_id):
         logger.exception("Failed to send welcome email for user %s", user_id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_magic_link_email(token_id, raw_code=None):
     """Send a magic-link or OTP-code email for passwordless authentication.
 
@@ -156,7 +157,7 @@ PORTAL_CODE_TTL = timedelta(minutes=10)
 PORTAL_CODES_PER_HOUR = 5
 
 
-@shared_task
+@shared_task(base=MailTask)
 def start_portal_login(org_id, email, ip_address):
     """Make and send a sign-in code, if ``email`` is an active contact's."""
     org = Org.objects.filter(id=org_id, is_active=True).first()
@@ -190,7 +191,7 @@ def start_portal_login(org_id, email, ip_address):
     send_portal_login_email.delay(str(token.id), raw_code)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_portal_login_email(token_id, raw_code):
     """Deliver a customer portal sign-in code.
 
@@ -253,7 +254,7 @@ def send_portal_login_email(token_id, raw_code):
     return str(token_obj.id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_user_status(
     user_id,
     status_changed_user="",
@@ -305,7 +306,7 @@ def _plain_name(name):
     return "" if _LINKS.search(name) else name
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_added_to_org_email(profile_id, added_by_id):
     """Tell a person that somebody added them to an organization."""
     profile = Profile.objects.filter(pk=profile_id, is_active=True).first()
@@ -329,7 +330,7 @@ def send_added_to_org_email(profile_id, added_by_id):
     msg.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_user_delete(
     user_email,
     deleted_by="",
@@ -535,7 +536,7 @@ def purge_deleted_accounts():
     return purge_due()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_account_deletion_email(to, subject, paragraphs, button=None):
     """One email about a deleted account. ``button`` is ``[label, path]``."""
     label, path = button or (None, None)
@@ -589,7 +590,7 @@ def flush_expired_refresh_tokens():
     return count
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_daily_emails():
     from common.daily_email import send_due
 

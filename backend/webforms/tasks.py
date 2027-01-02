@@ -12,6 +12,7 @@ from celery import shared_task
 from django.template.loader import render_to_string
 
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.tasks import set_rls_context
 from leads.intake import converted_contact
 from leads.tasks import send_email
@@ -21,7 +22,7 @@ from webforms.service import active_assignee
 logger = logging.getLogger(__name__)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_webform_submission_email(submission_id, org_id):
     """Tell the form's recipients that a lead or ticket came in.
 

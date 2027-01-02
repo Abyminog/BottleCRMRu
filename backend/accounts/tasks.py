@@ -10,6 +10,7 @@ from django.utils.html import escape
 from accounts.models import Account, AccountEmail, AccountEmailLog
 from common.email_blocks import make_optional
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Profile
 from common.tasks import set_rls_context
 
@@ -26,7 +27,7 @@ def _fill_placeholders(body, values):
     return _PLACEHOLDER_RE.sub(lambda m: escape(values[m.group(1)]), body)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email(email_obj_id, org_id):
     set_rls_context(org_id)
     try:
@@ -85,7 +86,7 @@ def send_email(email_obj_id, org_id):
                     )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_to_assigned_user(recipients, account_id, org_id):
     """Send Mail To Users When they are assigned to an account"""
     set_rls_context(org_id)

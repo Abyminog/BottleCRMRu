@@ -1,3 +1,5 @@
+import { closedAccess } from '#lib/server/closed-access.js';
+import { apiRequest } from '#lib/api-helpers.js';
 import { fail } from '@sveltejs/kit';
 import { listTeam, inviteUser, setRole, setStatus, saveTeam, isRole } from '#lib/server/v2/team.js';
 import { listView } from '#lib/server/v2/list-view.js';
@@ -15,10 +17,23 @@ import type { Actions, PageServerLoad } from './$types';
  */
 export const load: PageServerLoad = async (event) => {
   const view = listView(event, 'team', ['cards', 'table']);
-  return { view, ...(await listTeam({ cookies: event.cookies })) };
+  return { view, closed: closedAccess(), ...(await listTeam({ cookies: event.cookies })) };
 };
 
 export const actions: Actions = {
+  resetPassword: async ({ cookies, request }) => {
+    if (!closedAccess()) return fail(403, { error: 'Local sign-in is disabled.' });
+    const form = await request.formData();
+    const id = String(form.get('userId') ?? '');
+    const password = String(form.get('password') ?? '');
+    if (!/^[a-f0-9-]{36}$/i.test(id) || !password) return fail(400, { error: 'Invalid input.' });
+    try {
+      await apiRequest(`/user/${id}/password/`, { method: 'POST', body: { password }, quietErrors: true }, { cookies });
+      return { reset: true };
+    } catch {
+      return fail(400, { error: 'Could not reset the password. Check permissions and password strength.' });
+    }
+  },
   /**
    * Invite a new member: email + role. The server is the boundary. It gates
    * this to admins, rejects a duplicate within the org with a 400, and reuses
@@ -26,6 +41,18 @@ export const actions: Actions = {
    */
   invite: async ({ cookies, request }) => {
     const form = await request.formData();
+    if (closedAccess()) {
+      const login = String(form.get('login') ?? '').trim();
+      const password = String(form.get('password') ?? '');
+      const role = String(form.get('role') ?? '');
+      if (!isRole(role) || !login || !password) return fail(400, { invite: { error: 'Enter login, role and password.' } });
+      try {
+        await apiRequest('/users/', { method: 'POST', body: { login, password, role }, quietErrors: true }, { cookies });
+        return { invited: login };
+      } catch {
+        return fail(400, { invite: { error: 'Check the login, password strength and admin permissions.' } });
+      }
+    }
     const email = form.get('email')?.toString().trim();
     const role = form.get('role')?.toString() || 'USER';
     if (!email) return fail(400, { invite: { error: 'Enter an email address.' } });

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:msal_auth/msal_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
+
 import '../config/api_config.dart';
 import '../data/api/schema.g.dart' as api;
 import '../data/models/auth_response.dart';
@@ -313,6 +315,28 @@ class AuthService {
     }
   }
 
+  Future<bool> localLogin(
+    String login,
+    String password,
+    String? replacement,
+  ) async {
+    _deactivated = null;
+    final response = await _apiService.post(ApiConfig.localLogin, {
+      'login': login,
+      'password': password,
+      'new_password': ?replacement,
+    }, requiresAuth: false);
+    if (response.statusCode == 202 &&
+        response.data?['change_required'] == true) {
+      return false;
+    }
+    if (!response.success || response.data == null) {
+      throw const FormatException('Sign-in refused');
+    }
+    await _startSession(response.data!);
+    return true;
+  }
+
   /// Verify a 6-digit OTP code and exchange it for JWT tokens.
   ///
   /// The answer is a `MagicLinkVerifyCodeResponse`, whose `user` is a
@@ -448,9 +472,8 @@ class AuthService {
     }, requiresAuth: true);
     if (!response.success) {
       if (response.statusCode == 0) return response.message;
-      return api.AccountDeletionError.fromJson(
-            response.data ?? const {},
-          ).error ??
+      return api.AccountDeletionError.fromJson(response.data ?? const {})
+              .error ??
           'Could not delete your account. Try again.';
     }
     await signOut();

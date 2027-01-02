@@ -10,6 +10,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Activity, Org, Profile
 from common.modules import module_is_available, module_on_since
 from common.org_time import activate_org_timezone, org_timezone
@@ -26,7 +27,7 @@ def _set_rls_context_safe(org_id):
         set_rls_context(org_id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_to_assigned_user(recipients, opportunity_id, org_id):
     """Send Mail To Users When they are assigned to an opportunity"""
     _set_rls_context_safe(org_id)

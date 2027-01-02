@@ -158,6 +158,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/auth/google/callback/': {
     'POST': <String>{'code', 'code_verifier', 'redirect_uri'},
   },
+  '/api/auth/local/': {
+    'POST': <String>{'login', 'new_password', 'password'},
+  },
   '/api/auth/logout/': {
     'POST': <String>{'refresh'},
   },
@@ -177,6 +180,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
   '/api/auth/microsoft/callback/': {
     'POST': <String>{'code', 'code_verifier', 'nonce', 'redirect_uri'},
   },
+  '/api/auth/mode/': {'GET': <String>{}},
   '/api/auth/profile/': {'GET': <String>{}},
   '/api/auth/providers/': {'GET': <String>{}},
   '/api/auth/refresh-token/': {
@@ -2195,6 +2199,8 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'city',
       'country',
       'email',
+      'login',
+      'password',
       'phone',
       'pincode',
       'role',
@@ -2207,6 +2213,8 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'city',
       'country',
       'email',
+      'login',
+      'password',
       'phone',
       'pincode',
       'role',
@@ -2214,6 +2222,9 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'street',
     },
     'DELETE': <String>{},
+  },
+  '/api/user/{id}/password/': {
+    'POST': <String>{'password'},
   },
   '/api/user/{id}/status/': {
     'POST': <String>{'status'},
@@ -2226,6 +2237,8 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
       'city',
       'country',
       'email',
+      'login',
+      'password',
       'phone',
       'pincode',
       'role',
@@ -2352,6 +2365,17 @@ class APISettingsList {
   final List<Profile>? leadAssignedTo;
   final List<Object>? tags;
   final Organization? org;
+}
+
+class AccessMode {
+  const AccessMode(this.json, {this.closedAccess});
+
+  factory AccessMode.fromJson(Map<String, dynamic> json) =>
+      AccessMode(json, closedAccess: _bool(json['closed_access']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? closedAccess;
 }
 
 class AccessTokenListResponse {
@@ -14688,6 +14712,20 @@ class LeadUserOption {
   final String? userEmail;
 }
 
+class LocalPasswordRequired {
+  const LocalPasswordRequired(this.json, {this.changeRequired});
+
+  factory LocalPasswordRequired.fromJson(Map<String, dynamic> json) =>
+      LocalPasswordRequired(
+        json,
+        changeRequired: _bool(json['change_required']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? changeRequired;
+}
+
 class LogoutResponse {
   const LogoutResponse(this.json, {this.detail});
 
@@ -17015,6 +17053,17 @@ class PackSummary {
   final String? name;
   final String? description;
   final int? version;
+}
+
+class PasswordResetResult {
+  const PasswordResetResult(this.json, {this.error});
+
+  factory PasswordResetResult.fromJson(Map<String, dynamic> json) =>
+      PasswordResetResult(json, error: _bool(json['error']));
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
 }
 
 class Payment {
