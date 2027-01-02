@@ -280,7 +280,12 @@
           class="v2-sub"
           style="color:var(--v2-moss);font-size:var(--v2-text-sm);margin:0 0 16px;font-weight:550"
         >
-          {form.invited} is a member now. {data.closed ? 'They must change the temporary password at sign-in.' : 'They can now sign in by email.'}
+          {#if data.closed}
+            {form.invited} is a member now. They must change the temporary password at sign-in.
+          {:else}
+            {form.invited} is a member now, and we emailed them a sign-in link. They show below as “never”
+            signed in until they use it.
+          {/if}
         </p>
       {:else if form?.reset}
         <p role="status">Temporary password set. Previous sessions revoked.</p>
