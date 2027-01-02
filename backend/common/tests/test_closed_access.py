@@ -57,6 +57,22 @@ def test_restricted_routes_and_mode():
     assert User.objects.count() == before
 
 
+def test_microsoft_disabled_even_with_a_local_session(org_a, settings):
+    settings.MICROSOFT_CLIENT_ID = "configured"
+    settings.MICROSOFT_CLIENT_SECRET = "configured"
+    local, profile, _, _ = signed_in("USER", org_a)
+    for client in (APIClient(), local):
+        assert client.get("/api/auth/providers/").status_code == 403
+        response = client.post(
+            "/api/auth/microsoft/callback/", {"code": "unused"}, format="json"
+        )
+        assert response.status_code == 403
+        assert response.json() == {"detail": "Disabled."}
+    profile.user.refresh_from_db()
+    assert profile.user.microsoft_tid is None and profile.user.microsoft_oid is None
+    assert local.get("/api/auth/me/").status_code == 200
+
+
 def test_uniform_failure_and_rate_limit(org_a):
     password = secrets.token_urlsafe()
     provision(org_a, login="Staff", password=password, role="USER")

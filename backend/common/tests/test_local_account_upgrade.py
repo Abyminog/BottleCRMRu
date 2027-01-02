@@ -9,6 +9,20 @@ from common.models import LocalAccount
 from invoices.models import Estimate
 
 
+def test_microsoft_upgrade_joins_both_account_branches(settings):
+    # The SQLite fixture disables migration discovery during database setup.
+    # Read the on-disk graph for this test without applying migrations.
+    settings.MIGRATION_MODULES = {}
+    loader = MigrationLoader(None)
+    merge = ("common", "0089_merge_local_account_microsoft")
+    assert not loader.detect_conflicts()
+    assert {
+        ("common", "0088_merge_local_account_signer_email"),
+        ("common", "0088_microsoft_identity"),
+    } <= set(loader.graph.forwards_plan(merge))
+    assert not loader.graph.nodes[merge].operations
+
+
 @pytest.mark.postgres_only
 def test_signer_upgrade_preserves_local_account_and_estimate(org_a, admin_user):
     loader = MigrationLoader(connection)

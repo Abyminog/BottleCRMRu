@@ -435,7 +435,7 @@ def _forget_person(user):
 
     email, name = user.email, user.name
     profiles = Profile.all_objects.filter(user=user)
-    addresses = []
+    addresses = {}
     for profile in profiles:
         set_rls_context(profile.org_id)
         Notification.objects.filter(recipient=profile).delete()
@@ -446,7 +446,7 @@ def _forget_person(user):
             model.objects.filter(profile=profile, is_shared=False).delete()
         DeviceToken.objects.filter(user=user, org_id=profile.org_id).delete()
         if profile.address_id:
-            addresses.append(profile.address_id)
+            addresses[profile.org_id] = profile.address_id
     profiles.update(
         phone=None,
         alternate_phone=None,
@@ -455,7 +455,9 @@ def _forget_person(user):
         deletion_paused=False,
     )
     # Only now: deleting an address deletes a profile still using it.
-    Address.objects.filter(pk__in=addresses).delete()
+    for org_id, address_id in addresses.items():
+        set_rls_context(org_id)
+        Address.objects.filter(pk=address_id).delete()
     # Each holds the email, inside the token itself.
     OutstandingToken.objects.filter(user=user).delete()
     MagicLinkToken.objects.filter(email__iexact=email).delete()
@@ -464,6 +466,10 @@ def _forget_person(user):
     user.email = f"deleted-{user.pk}@deleted.invalid"
     user.name = DELETED_NAME
     user.profile_pic = None
+    # Freed with the email, so signing up again with the same Microsoft
+    # account starts a new user instead of landing in this anonymised row.
+    user.microsoft_tid = None
+    user.microsoft_oid = None
     user.activation_key = None
     user.key_expires = None
     user.last_login = None

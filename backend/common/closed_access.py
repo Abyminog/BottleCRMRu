@@ -47,7 +47,13 @@ def closed_boundary(get_response):
         if not settings.CLOSED_ACCESS or not path.startswith("/api/"):
             return get_response(request)
         if path.startswith(
-            ("/api/auth/google/", "/api/auth/magic-link/", "/api/portal/")
+            (
+                "/api/auth/google/",
+                "/api/auth/microsoft/",
+                "/api/auth/providers/",
+                "/api/auth/magic-link/",
+                "/api/portal/",
+            )
         ) or (
             path in {"/api/auth/account-restore/", "/api/auth/account-deletion/"}
             or (path == "/api/org/" and request.method == "POST")

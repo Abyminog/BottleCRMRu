@@ -14,6 +14,7 @@ from cases.models import Case
 from cases.serializer import CaseSerializer, parent_access_context
 from common import swagger_params
 from common.email_match import with_email
+from common.locks import lock_members
 from common.models import Comment, PersonalAccessToken, Profile, Teams, User
 from common.module_deletes import delete_refusal
 from common.modules import KEYS, MODEL_MODULES, may_show_module, only_available
@@ -472,10 +473,10 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def put(self, request, pk, format=None):
         params = request.data
         profile = self.get_object(pk)
-        address_obj = profile.address
         if (
             not may_configure(self.request.profile)
             and self.request.profile.id != profile.id
@@ -490,6 +491,10 @@ class UserDetailView(APIView):
                 {"error": True, "errors": "User company doesnot match with header...."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        if self.request.profile.id != profile.id:
+            lock_members(request)
+            profile = self.get_object(pk)
+        address_obj = profile.address
         _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
@@ -550,6 +555,7 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def patch(self, request, pk, format=None):
         """Handle partial updates to a user."""
         params = request.data
@@ -572,6 +578,9 @@ class UserDetailView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if self.request.profile.id != profile.id:
+            lock_members(request)
+            profile = self.get_object(pk)
         _refuse_access_change(params, profile)
         serializer = CreateUserSerializer(
             data=params,
@@ -617,12 +626,14 @@ class UserDetailView(APIView):
             )
         },
     )
+    @transaction.atomic
     def delete(self, request, pk, format=None):
         if not may_configure(self.request.profile):
             return Response(
                 {"error": True, "errors": "Permission Denied"},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        lock_members(request)
         self.object = self.get_object(pk)
         if self.object.id == request.profile.id:
             return Response(
@@ -686,6 +697,7 @@ class UserStatusView(APIView):
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
+        lock_members(request)
         params = request.data
         profiles = Profile.objects.filter(org=request.profile.org)
         # Lookup by user ID since frontend sends user.id, not profile.id.
@@ -734,7 +746,14 @@ class UserStatusView(APIView):
                 )
             # The admin has decided, so restoring a deleted account must not undo it.
             profile.deletion_paused = False
-            profile.save()
+            profile.save(
+                update_fields=[
+                    "is_active",
+                    "deletion_paused",
+                    "updated_at",
+                    "updated_by",
+                ]
+            )
 
         context = {}
         active_profiles = profiles.filter(is_active=True)
