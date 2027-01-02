@@ -1424,6 +1424,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cases/{id}/viewers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cases_viewers_create"];
+        delete: operations["cases_viewers_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cases/{id}/watch/": {
         parameters: {
             query?: never;
@@ -9475,6 +9491,19 @@ export interface components {
             id: string;
             /** Format: email */
             user__email: string;
+        };
+        CaseViewer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            replying: boolean;
+        };
+        CaseViewersResponse: {
+            viewers: components["schemas"]["CaseViewer"][];
+        };
+        CaseViewingRequest: {
+            /** @default false */
+            replying?: boolean;
         };
         CaseWatchResponse: {
             watching: boolean;
@@ -22677,6 +22706,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CaseUnmergeResponse"];
                 };
+            };
+        };
+    };
+    cases_viewers_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CaseViewingRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CaseViewingRequest"];
+                "multipart/form-data": components["schemas"]["CaseViewingRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseViewersResponse"];
+                };
+            };
+        };
+    };
+    cases_viewers_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
