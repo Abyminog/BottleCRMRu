@@ -6,14 +6,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'config/api_config.dart';
 import 'core/theme/theme.dart';
-import 'firebase_options.dart';
 import 'providers/org_modules_provider.dart';
 import 'routes/app_router.dart';
+import 'screens/auth/server_gate.dart';
+import 'services/api_service.dart';
 import 'services/auth_service.dart';
 import 'services/crash_reporting.dart';
+import 'services/device_registration.dart';
 import 'services/org_date.dart';
 import 'services/push_messaging.dart';
+import 'services/server_connection.dart';
 import 'widgets/common/push_host.dart';
 
 void main() async {
@@ -26,12 +30,10 @@ void main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
 
-      // Firebase + Crashlytics. Android only. iOS has no GoogleService-Info.plist
-      // yet, so skip init there to avoid a startup crash.
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
+      // Only a build configured with its own native Firebase project opts in.
+      if (const bool.fromEnvironment('ENABLE_FIREBASE') &&
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        await Firebase.initializeApp();
         // Off in debug to avoid spamming the Crashlytics console with dev noise.
         await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
           !kDebugMode,
@@ -47,9 +49,6 @@ void main() async {
 
       // The IANA database behind every "today" default (`orgToday`).
       loadTimeZones();
-      await AuthService().initialize();
-      // Tag any already-signed-in session so the first uncaught error has a user.
-      await CrashReporting.applyFromAuth(AuthService());
 
       SystemChrome.setSystemUIOverlayStyle(
         const SystemUiOverlayStyle(
@@ -65,13 +64,28 @@ void main() async {
         DeviceOrientation.portraitDown,
       ]);
 
-      runApp(const ProviderScope(child: BottleCRMApp()));
+      runApp(
+        ServerGate(
+          connection: ServerConnection(),
+          activate: (origin) async {
+            ApiConfig.useServer(origin);
+            DeviceRegistration.instance = DeviceRegistration(ApiService());
+            await AuthService().initialize();
+            await CrashReporting.applyFromAuth(AuthService());
+          },
+          disconnect: AuthService.disconnect,
+          child: const ProviderScope(child: BottleCRMApp()),
+        ),
+      );
     },
     (error, stack) {
       // Catch-all for anything that escaped the zone, e.g. errors from
       // microtasks scheduled before PlatformDispatcher.onError was wired.
-      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      if (!kIsWeb && Firebase.apps.isNotEmpty &&
+          defaultTargetPlatform == TargetPlatform.android) {
         FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      } else {
+        debugPrint(error.runtimeType.toString());
       }
     },
   );

@@ -61,7 +61,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data
-                    android:host="io.bottlecrm"
+                    android:host="${applicationId}"
                     android:path="/${msalSignatureHash}"
                     android:scheme="msauth"/>
             </intent-filter>

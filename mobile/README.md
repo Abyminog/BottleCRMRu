@@ -99,7 +99,7 @@ BottleCRM Mobile is designed to streamline your sales and customer management pr
    flutter pub get
    ```
 
-3. **Set up Firebase & Google Sign-In**:
+3. **Optional setup for your own Firebase project**:
    ```bash
    # Copy template and configure
    cp android/app/google-services.json.template android/app/google-services.json
@@ -134,26 +134,20 @@ BottleCRM Mobile is designed to streamline your sales and customer management pr
 4. Configure OAuth consent screen
 
 #### Environment Configuration
-With no build flags, the app switches on build mode:
-- **Debug builds**: development API
-- **Release builds**: production API (bottlecrm.io)
 
-Self-hosting points a build at your own server without editing source:
+Enter the HTTPS origin of your BottleCRM **API** on first launch, for example
+`https://api.example.com` or `https://api.example.com:8443`. Leave out `/api`,
+paths, credentials and query strings. Confirm the address with your administrator.
+A successful connection check alone cannot establish who operates the server.
 
-```bash
-flutter build apk --release \
-  --dart-define=API_BASE_URL=https://crm.example.com \
-  --dart-define=GOOGLE_SERVER_CLIENT_ID=<your-web-client-id>.apps.googleusercontent.com
-```
+The app checks the API without credentials before loading a saved session. It
+remembers the address in secure storage. To change it, sign out, tap **Change
+server** on the sign-in screen and enter the new address. Connecting to a new
+server clears the previous session and requires a fresh sign-in.
 
-`API_BASE_URL` must start with `https://` in a release build. The app refuses to
-start on a plain-HTTP address rather than send its JWTs unencrypted; `http://` is
-allowed in debug, where a local Django lives. A trailing slash is trimmed.
-
-Both settings are compile-time (`String.fromEnvironment`). Deliberately so: a
-runtime setting would let anything that can write the app's storage point every
-request, and every token, at a server of its choosing. The defaults still live in
-`lib/config/api_config.dart`.
+Email codes are available by default. Google sign-in requires a configured
+`GOOGLE_SERVER_CLIENT_ID`. Android push and crash reporting require a native
+Firebase project and `--dart-define=ENABLE_FIREBASE=true`.
 
 ## 🛠 Development
 
@@ -239,11 +233,9 @@ flutter build ios --debug --simulator
 
 ### Build Configurations
 
-The app uses different API endpoints based on build type:
-- **Debug builds**: Development server (ngrok tunnel)
-- **Release builds**: Production API (`https://api.bottlecrm.io`)
+Both debug and release builds use the HTTPS server chosen on the device.
 
-Build configurations are managed in:
+The following files control the build and endpoint settings.
 - `lib/config/api_config.dart` - API endpoint configuration
 - `android/app/build.gradle.kts` - Android build settings
 - `ios/Runner.xcodeproj` - iOS build settings
@@ -327,17 +319,9 @@ For detailed architectural guidelines, see [CLAUDE.md](CLAUDE.md) and [.github/c
 
 ### API Configuration
 
-Every endpoint is built from one host, resolved in `lib/config/api_config.dart`:
-
-```bash
-# Point a build anywhere. Release builds must be https.
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
-```
-
-With no `API_BASE_URL`, the host comes from `kDebugMode`: `http://localhost:8000`
-in debug, `https://api.bottlecrm.io` in release. See
-[Environment Configuration](#environment-configuration) above for the release
-build flags and the plain-HTTP rule.
+Allow anonymous HTTPS `OPTIONS /api/auth/refresh-token/` on the API server.
+The app expects a 200 response with a JSON content type and `POST` in the
+`Allow` header. Redirects are rejected. See [Environment Configuration](#environment-configuration).
 
 ### Authentication Setup
 
@@ -488,9 +472,8 @@ flutter doctor -v
 
 #### API Connection Issues
 ```bash
-# Problem: API requests failing in debug mode
-# Solution: Point the build at a server you control, no source edit needed
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+# Check that your API accepts the same anonymous probe as the app
+curl -i -X OPTIONS -H 'Accept: application/json' https://api.example.com/api/auth/refresh-token/
 
 # Problem: 401 Unauthorized errors
 # Solution: Clear app data and re-authenticate

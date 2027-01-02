@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
+import 'server_gate.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
 import '../../services/auth_service.dart';
@@ -160,12 +161,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           const Spacer(flex: 3),
                           _buildHeader(),
                           const Spacer(flex: 4),
-                          _buildGoogleButton(),
-                          if (_microsoftAvailable) ...[
-                            const SizedBox(height: 12),
-                            _buildMicrosoftButton(),
-                          ],
+                          Text(
+                            ApiConfig.baseUrl,
+                            textAlign: TextAlign.center,
+                            style: AppTypography.body,
+                          ),
+                          TextButton(
+                            onPressed: _isLoading ? null : ServerGate.changeServer(context),
+                            child: const Text('Change server'),
+                          ),
                           const SizedBox(height: 12),
+                          if (ApiConfig.googleServerClientId.isNotEmpty) ...[
+                            _buildGoogleButton(),
+                            const SizedBox(height: 12),
+                          ],
+                          if (_microsoftAvailable) ...[
+                            _buildMicrosoftButton(),
+                            const SizedBox(height: 12),
+                          ],
                           _buildMagicLinkButton(),
                           const Spacer(flex: 2),
                           _buildFooter(),
