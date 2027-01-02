@@ -117,3 +117,8 @@ app.conf.beat_schedule = {
         "schedule": crontab(minute=20),
     },
 }
+
+# Beat publishes by name, bypassing Task.apply_async in some configurations.
+if os.environ.get("CLOSED_ACCESS", "false").strip().lower() in ("true", "1"):
+    for schedule in ("send-daily-emails", "process-payment-reminders"):
+        app.conf.beat_schedule.pop(schedule, None)

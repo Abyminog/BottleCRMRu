@@ -3,6 +3,7 @@ from django.core.mail import EmailMessage
 from django.template.loader import render_to_string
 
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Profile
 from common.tasks import set_rls_context
 from tasks.models import BoardTask, Task
@@ -34,7 +35,7 @@ def _send_assignment_emails(recipients, org_id, title, created_by, url):
         msg.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email_to_assigned_user(recipients, task_id, org_id):
     """Send Mail To Users When they are assigned to a task"""
     set_rls_context(org_id)
@@ -50,7 +51,7 @@ def send_email_to_assigned_user(recipients, task_id, org_id):
     )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_board_card_email_to_assigned_user(recipients, card_id, org_id):
     """Send Mail To Users When they are assigned to a board card"""
     set_rls_context(org_id)
