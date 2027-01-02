@@ -797,6 +797,7 @@ const Map<String, Map<String, Set<String>?>> apiOperations = {
     'GET': <String>{},
     'POST': <String>{'confirm'},
   },
+  '/api/contacts/{id}/unblock-email/': {'POST': <String>{}},
   '/api/custom-fields/': {
     'GET': <String>{},
     'POST': <String>{
@@ -8186,6 +8187,7 @@ class ContactDetailResponse {
     this.customFieldDefinitions,
     this.canDelete,
     this.emailBlocked,
+    this.canUnblockEmail,
   });
 
   factory ContactDetailResponse.fromJson(Map<String, dynamic> json) =>
@@ -8225,6 +8227,7 @@ class ContactDetailResponse {
         ),
         canDelete: _bool(json['can_delete']),
         emailBlocked: _string(json['email_blocked']),
+        canUnblockEmail: _bool(json['can_unblock_email']),
       );
 
   /// The object as received, for handing it to its own model.
@@ -8245,6 +8248,7 @@ class ContactDetailResponse {
   final List<CustomFieldDefinition>? customFieldDefinitions;
   final bool? canDelete;
   final String? emailBlocked;
+  final bool? canUnblockEmail;
 }
 
 class ContactImportCommitResponse {
@@ -8643,6 +8647,22 @@ class ContactPicker {
   final String? id;
   final String? firstName;
   final String? lastName;
+}
+
+class ContactUnblockEmailResponse {
+  const ContactUnblockEmailResponse(this.json, {this.error, this.message});
+
+  factory ContactUnblockEmailResponse.fromJson(Map<String, dynamic> json) =>
+      ContactUnblockEmailResponse(
+        json,
+        error: _bool(json['error']),
+        message: _string(json['message']),
+      );
+
+  /// The object as received, for handing it to its own model.
+  final Map<String, dynamic> json;
+  final bool? error;
+  final String? message;
 }
 
 class ContactUpdateResponse {
