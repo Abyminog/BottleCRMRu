@@ -7,6 +7,29 @@ class ApiConfig {
     'GOOGLE_SERVER_CLIENT_ID',
   );
 
+  /// Microsoft's application (client) ID, the audience the backend's
+  /// `MICROSOFT_CLIENT_ID` verifies against. Empty by default: the login
+  /// page shows no Microsoft button until a build sets it, and the
+  /// backend must also report Microsoft configured
+  /// (`GET /api/auth/providers/`), so a self-hoster turns phone sign-in
+  /// on in both places or not at all:
+  ///
+  ///     --dart-define=MICROSOFT_CLIENT_ID=<application-client-id>
+  ///
+  /// Not a secret, same as the Google client id above.
+  static const String microsoftClientId = String.fromEnvironment(
+    'MICROSOFT_CLIENT_ID',
+  );
+
+  /// The Android redirect URI Entra ID issued for this build's signing
+  /// key, `msauth://io.bottlecrm/<base64-signature-hash>`. MSAL needs it
+  /// verbatim; iOS derives its own from the bundle id.
+  ///
+  ///     --dart-define=MICROSOFT_ANDROID_REDIRECT_URI=msauth://io.bottlecrm/<hash>
+  static const String microsoftAndroidRedirectUri = String.fromEnvironment(
+    'MICROSOFT_ANDROID_REDIRECT_URI',
+  );
+
   static String? _origin;
   static String get baseUrl =>
       _origin ?? (throw StateError('Select a server before making requests.'));
@@ -29,6 +52,12 @@ class ApiConfig {
 
   /// Google Sign-In with ID token (same as old app)
   static String get googleLogin => '$apiBaseUrl/auth/google/';
+
+  /// Microsoft Sign-In with ID token (MSAL on the phone)
+  static String get microsoftLogin => '$apiBaseUrl/auth/microsoft/';
+
+  /// Which optional sign-in providers the server has configured
+  static String get authProviders => '$apiBaseUrl/auth/providers/';
 
   /// Request a passwordless sign-in code (OTP) by email
   static String get magicLinkRequest => '$apiBaseUrl/auth/magic-link/request/';

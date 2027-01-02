@@ -51,4 +51,26 @@ void main() {
       expect(serverOrigin(input), isNull, reason: input);
     }
   });
+
+  group('Microsoft sign-in', () {
+    test('is off in an unconfigured build: no client id, no button', () {
+      expect(ApiConfig.microsoftClientId, isEmpty);
+      expect(ApiConfig.microsoftAndroidRedirectUri, isEmpty);
+    });
+
+    test('uses the selected origin for both endpoints', () {
+      addTearDown(() => ApiConfig.useServer('https://crm.example.com'));
+      ApiConfig.useServer(null);
+      expect(() => ApiConfig.microsoftLogin, throwsStateError);
+      expect(() => ApiConfig.authProviders, throwsStateError);
+      for (final origin in [
+        'https://one.example.com',
+        'https://two.example.com:8443',
+      ]) {
+        ApiConfig.useServer(origin);
+        expect(ApiConfig.microsoftLogin, '$origin/api/auth/microsoft/');
+        expect(ApiConfig.authProviders, '$origin/api/auth/providers/');
+      }
+    });
+  });
 }
