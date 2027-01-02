@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../config/api_config.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/auth_response.dart';
+import '../../providers/access_mode.dart';
 import '../../providers/auth_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/common/confirm_sign_out.dart';
@@ -102,7 +104,18 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool canCreate) {
+    if (!canCreate) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: Text(
+            'No organization available. Contact your administrator.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
@@ -150,6 +163,8 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
     final authState = ref.watch(authProvider);
     final user = authState.user;
     final organizations = authState.organizations ?? [];
+    final canCreate =
+        ref.watch(accessModeProvider(ApiConfig.baseUrl)).value == false;
 
     return Scaffold(
       backgroundColor: AppColors.surfaceDim,
@@ -236,7 +251,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                 // Organizations list
                 Expanded(
                   child: organizations.isEmpty
-                      ? _buildEmptyState()
+                      ? _buildEmptyState(canCreate)
                       : ListView.builder(
                           itemCount: organizations.length,
                           itemBuilder: (context, index) {
@@ -245,9 +260,7 @@ class _OrgSelectionScreenState extends ConsumerState<OrgSelectionScreen> {
                         ),
                 ),
 
-                // Belonging to one organization does not mean you cannot start
-                // another; the web has always allowed it from the same screen.
-                if (organizations.isNotEmpty)
+                if (organizations.isNotEmpty && canCreate)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     child: TextButton.icon(

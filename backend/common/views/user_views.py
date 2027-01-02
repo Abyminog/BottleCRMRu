@@ -172,6 +172,10 @@ class UsersListView(APIView, CappedLimitOffsetPagination):
                 status=status.HTTP_403_FORBIDDEN,
             )
         refuse_token(_TOKEN_ACCESS)
+        if settings.CLOSED_ACCESS:
+            from common.local_accounts import provision_employee
+
+            return provision_employee(request.profile.org, request.data)
         params = request.data
         if params:
             user_serializer = CreateUserSerializer(data=params, org=request.profile.org)
@@ -725,6 +729,14 @@ class UserStatusView(APIView):
                             "errors": "The organization must keep at least one active admin.",
                         },
                         status=status.HTTP_400_BAD_REQUEST,
+                    )
+                if settings.CLOSED_ACCESS:
+                    from django.db.models import F
+
+                    from common.models import LocalAccount
+
+                    LocalAccount.objects.filter(user_id=profile.user_id).update(
+                        session_version=F("session_version") + 1
                     )
                 profile.is_active = False
             else:

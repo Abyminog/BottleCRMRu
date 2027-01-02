@@ -23,6 +23,7 @@ from django.utils import timezone
 
 from common.alerts import one_line
 from common.links import frontend_url
+from common.mail_task import MailTask
 from common.models import Org, Profile
 from common.modules import module_is_available, module_on_since
 from common.org_time import activate_org_timezone, org_timezone
@@ -51,7 +52,7 @@ def expiry_candidates(org, today):
     )
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_email(invoice_id, recipients, org_id, domain="localhost", protocol="http"):
     """
     Send notification email when invoice is assigned to users.
@@ -107,7 +108,7 @@ def send_email(invoice_id, recipients, org_id, domain="localhost", protocol="htt
                 logger.error("Failed to send email: %s", e)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_invoice_to_client(
     invoice_id, org_id, domain="localhost", protocol="http", include_pdf=True
 ):
@@ -471,7 +472,7 @@ def _mark_overdue(org):
     return count
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http"):
     """
     Send a payment reminder for an invoice.
@@ -560,7 +561,7 @@ def send_payment_reminder(invoice_id, org_id, domain="localhost", protocol="http
         ).update(last_reminder_sent=before, reminder_count=F("reminder_count") - 1)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def process_payment_reminders():
     """
     Process all invoices that need payment reminders.
@@ -690,7 +691,7 @@ def _mark_expired(org):
     return count
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_estimate_to_client(
     estimate_id, org_id, domain="localhost", protocol="http", include_pdf=True
 ):
@@ -774,7 +775,7 @@ def send_estimate_to_client(
         logger.error("Failed to send estimate email: %s", e)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_signing_code(estimate_id, org_id, email, code):
     """Email the code that confirms a client's address. It is passed in because
     the estimate only holds its hash."""
@@ -797,7 +798,7 @@ def send_signing_code(estimate_id, org_id, email, code):
     msg.send()
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_signed_copies(estimate_id, org_id):
     """Email the accepted estimate, with its signing record, to whoever accepted
     it and to the estimate's people. Each gets their own message, so one that
@@ -853,7 +854,7 @@ def send_signed_copies(estimate_id, org_id):
             logger.exception("Signed copy of estimate %s was not sent", estimate_id)
 
 
-@shared_task
+@shared_task(base=MailTask)
 def send_estimate_approval_email(approval_id, org_id, profile_ids):
     """Email about one approval: to the people asked while it is pending, to
     whoever asked once it is decided. One request made under several rules at
