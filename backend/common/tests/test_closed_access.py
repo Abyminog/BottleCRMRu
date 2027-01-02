@@ -43,9 +43,12 @@ def test_restricted_routes_and_mode():
     client = APIClient()
     assert client.get("/api/auth/mode/").json() == {"closed_access": True}
     assert client.options("/api/auth/refresh-token/").status_code == 200
+    assert client.get("/api/auth/providers/").status_code == 403
     before = User.objects.count()
     for path in (
         "google/",
+        "microsoft/",
+        "microsoft/callback/",
         "google/callback/",
         "magic-link/request/",
         "magic-link/verify/",
