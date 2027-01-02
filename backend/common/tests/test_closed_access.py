@@ -135,7 +135,10 @@ def test_signed_in_user_cannot_request_estimate_email(org_a, mailoutbox):
 
 def test_mail_tasks_never_publish_or_run(mailoutbox):
     from cases.tasks import send_email_to_assigned_user as case_mail
-    from common.tasks import send_magic_link_email
+    from common.tasks import (
+        send_magic_link_email,
+        start_portal_login,
+    )
     from invoices.tasks import (
         send_estimate_approval_email,
         send_signed_copies,
@@ -148,6 +151,7 @@ def test_mail_tasks_never_publish_or_run(mailoutbox):
             case_mail,
             task_mail,
             send_magic_link_email,
+            start_portal_login,
             send_estimate_approval_email,
             send_signing_code,
             send_signed_copies,
