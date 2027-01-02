@@ -42,7 +42,7 @@ def require(condition, reason):
         raise Hold(reason)
 
 
-def api(path, *, repo=FORK, method="GET", body=None, pages=False):
+def api(path, *, repo=FORK, method="GET", body=None, pages=False, ref_token=None):
     if pages:
         rows = []
         for number in range(1, 101):
@@ -55,8 +55,22 @@ def api(path, *, repo=FORK, method="GET", body=None, pages=False):
     args = ["gh", "api", "--method", method, f"repos/{repo}/{path}"]
     if body is not None:
         args += ["--input", "-"]
+    env = None
+    if ref_token is not None:
+        require(ref_token and method == "POST" and repo == FORK and path == "git/refs"
+                and body["ref"].startswith("refs/heads/transfer/release/")
+                and RELEASE.fullmatch(body["ref"].removeprefix("refs/heads/"))
+                and body["ref"].endswith("/" + body["sha"]), "Недопустимый запрос токена Workflows")
+        env = {**os.environ, "GH_TOKEN": ref_token}
     result = subprocess.run(args, input=json.dumps(body) if body is not None else None,
-                            text=True, capture_output=True, timeout=90, check=True)
+                            text=True, capture_output=True, timeout=90, env=env, check=False)
+    if result.returncode != 0:
+        # Не выводить тело ответа, URL с параметрами или заголовки авторизации.
+        status = re.search(r"HTTP (\d{3})", result.stderr)
+        code = status[1] if status else "unknown"
+        hint = " (Workflows)" if "workflows" in result.stderr.lower() else ""
+        route = "git/refs" if path == "git/refs" else path.split("/")[0].split("?")[0]
+        raise Hold(f"GitHub API {method} {route}, HTTP {code}{hint}")
     if method == "DELETE" and not result.stdout.strip():
         return None
     return json.loads(result.stdout)
@@ -67,7 +81,7 @@ def git(*args):
 
 
 def ancestor(old, new):
-    rc = subprocess.run(["git", "merge-base", "--is-ancestor", old, new], timeout=30).returncode
+    rc = subprocess.run(["git", "merge-base", "--is-ancestor", old, new], timeout=30, check=False).returncode
     require(rc in (0, 1), "Не удалось проверить родство коммитов")
     return rc == 0
 
@@ -155,7 +169,7 @@ def forget(tag, sha):
 
 
 RELEASE = re.compile(r"transfer/release/(v\d+\.\d+\.\d+)/([0-9a-f]{40})")
-EXTENSION = re.compile(r"transfer/extensions/([0-9a-f]{40})")
+EXTENSION = re.compile(r"transfer/extensions/([0-9a-f]{40})(?:-([0-9a-f]{40}))?")
 REVIEW_RULES = (
     ("migration", r"(?:^|/)(?:migrations?|alembic|database|postgres(?:ql)?|schema)(?:/|$)|\.sql$",
      "Проверьте изменения базы данных вручную"),
@@ -201,18 +215,26 @@ def history(pulls, bot):
     return recorded, pending
 
 
-def propose(pulls, target, ref, sha, title, *, deferred_tag=None):
+def propose(pulls, target, ref, sha, title, *, deferred_tag=None, workflow_ref=False, ref_token=None):
     require(not any(p["head"]["ref"] == ref and p["base"]["ref"] == target for p in pulls),
             "Для этого источника PR уже существовал. Проверьте историю вручную")
     refs = api("git/matching-refs/heads/" + ref)
     exact = [r for r in refs if r["ref"] == "refs/heads/" + ref]
     if exact:
         require(exact[0]["object"]["sha"] == sha, "Ветка переноса изменена вручную")
+    elif workflow_ref and not ref_token:
+        require(target == "l10n-ru" and RELEASE.fullmatch(ref), "Неверная ветка релиза")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"workflow_ref={ref}\n")
+        print("Релиз меняет workflow, требуется отдельный токен для создания ветки")
+        return
     else:
-        api("git/refs", method="POST", body={"ref": "refs/heads/" + ref, "sha": sha})
+        api("git/refs", method="POST", body={"ref": "refs/heads/" + ref, "sha": sha},
+            ref_token=ref_token)
     require(live(ref) == sha, "Изменился источник PR")
+    source = EXTENSION.fullmatch(ref)[1] if target == "extensions" else sha
     pr = api("pulls", method="POST", body={"head": ref, "base": target, "title": title,
-             "body": f"Исходный коммит {sha}. Слияние после проверки verify."})
+             "body": f"Исходный коммит {source}. Слияние после проверки verify."})
     print(f"Открыт PR #{pr['number']} в {target}")
     if deferred_tag:
         forget(deferred_tag, sha)
@@ -269,7 +291,7 @@ def check_pr(pr, bot, target, ref, head, base):
         raise ManualReview(pr, "conflict", "Конфликт Git. Нужна ручная проверка PR")
 
 
-def merge(pr, bot, target, ref, head, tag=None):
+def merge(pr, bot, target, ref, head, tag=None, *, source=None):
     path = f"pulls/{pr['number']}"
     base = tip(target)
     current = api(path)
@@ -286,7 +308,7 @@ def merge(pr, bot, target, ref, head, tag=None):
     require(all(f.get("filename") for f in files), "Не подтверждены пути файлов PR")
     attempt = verify(current, base)
     for code, pattern, message in REVIEW_RULES:
-        if any(re.search(pattern, f.get(k, ""), re.I) for f in files for k in ("filename", "previous_filename")):
+        if any(re.search(pattern, f.get(k, ""), re.IGNORECASE) for f in files for k in ("filename", "previous_filename")):
             raise ManualReview(current, code, message)
     if not attempt:
         print("Ожидание обязательного verify")
@@ -294,6 +316,9 @@ def merge(pr, bot, target, ref, head, tag=None):
     if tag:
         require(official_tags().get(tag) == head, "Тег изменился во время проверки")
     require(live(target) == base and live(ref) == head, "Ветка изменилась во время проверки")
+    if source and not source_ci_ready(source):
+        print("Ожидание CI исходной l10n-ru")
+        return False
     require(verify(current, base) == attempt, "Появилась другая попытка verify")
     current = api(path)
     check_pr(current, bot, target, ref, head, base)
@@ -305,23 +330,91 @@ def merge(pr, bot, target, ref, head, tag=None):
     return True
 
 
+# Соответствует on.push.paths в tests.yml. При изменении фильтра сверить список.
+CI_PATHS = ("backend/", "frontend/", "docs/", "mkdocs.yml", "Dockerfile", ".dockerignore",
+            "docker/", ".readthedocs.yaml", ".coveragerc", ".github/workflows/tests.yml")
+
+
+def source_ci_ready(source):
+    # Отдельный SHA PR изолирует статус promote, но не отменяет CI исходной ветки.
+    runs = api("actions/workflows/tests.yml/runs?event=push&branch=l10n-ru"
+               f"&head_sha={source}&per_page=100")
+    require(runs["total_count"] == len(runs["workflow_runs"]), "Неполный список проверок источника")
+    if not runs["workflow_runs"]:
+        changed = git("diff", "--no-renames", "--name-only", source + "^1", source, "--", *CI_PATHS)
+        require(not changed, "Нет ожидаемого запуска CI для исходной l10n-ru")
+    for run in runs["workflow_runs"]:
+        require(run["head_sha"] == source and run["head_branch"] == "l10n-ru"
+                and run["event"] == "push", "Не подтверждён источник CI")
+        if run["status"] == "completed" and run["conclusion"] != "success":
+            raise VerificationFailed("Ошибка CI исходной l10n-ru")
+    # tests.yml использует фильтр путей и запускается не на каждый push.
+    return all(run["status"] == "completed" for run in runs["workflow_runs"])
+
+
+def check_snapshot(source, sha):
+    commit = api(f"git/commits/{sha}")
+    require(commit["sha"] == sha and [p["sha"] for p in commit["parents"]] == [source]
+            and commit["tree"]["sha"] == git("rev-parse", source + "^{tree}"),
+            "Служебный коммит не совпадает с источником")
+
+
+def propose_extension(pulls, source):
+    prefix = "transfer/extensions/" + source
+    require(not any(p["head"]["ref"].startswith(prefix) and p["base"]["ref"] == "extensions"
+                    for p in pulls), "Для этого источника PR уже существовал")
+    refs = api("git/matching-refs/heads/" + prefix)
+    require(len(refs) <= 1, "Несколько веток одного переноса")
+    if refs:
+        ref = refs[0]["ref"].removeprefix("refs/heads/")
+        match = EXTENSION.fullmatch(ref)
+        require(match and match[1] == source and match[2] == refs[0]["object"]["sha"],
+                "Проверьте оставшуюся ветку переноса")
+        sha = match[2]
+    else:
+        # Собственный SHA для проверок PR. Родитель и дерево фиксируют исходную версию.
+        commit = api("git/commits", method="POST", body={
+            "message": f"Перенос l10n-ru {source}", "parents": [source],
+            "tree": git("rev-parse", source + "^{tree}")})
+        sha = commit["sha"]
+        require(SHA.fullmatch(sha), "Не подтверждён SHA служебного коммита")
+        ref = prefix + "-" + sha
+    check_snapshot(source, sha)
+    require(live("l10n-ru") == source, "Источник переноса изменился")
+    propose(pulls, "extensions", ref, sha, "Перенос изменений l10n-ru")
+
+
 def extensions(pulls, pr, bot):
     source, target = tip("l10n-ru"), tip("extensions")
     if pr:
         ref = pr["head"]["ref"]
-        head = EXTENSION.fullmatch(ref)[1]
-        require(ancestor(head, source) and not ancestor(head, target), "Устаревший источник переноса")
-        if merge(pr, bot, "extensions", ref, head) and head != source:
-            propose(pulls, "extensions", "transfer/extensions/" + source, source, "Перенос изменений l10n-ru")
+        origin, snapshot = EXTENSION.fullmatch(ref).groups()
+        require(ancestor(origin, source) and not ancestor(origin, target), "Устаревший источник переноса")
+        if snapshot:
+            check_snapshot(origin, snapshot)
+        merged = merge(pr, bot, "extensions", ref, snapshot or origin,
+                       source=origin if snapshot else None)
+        if merged and origin != source:
+            propose_extension(pulls, source)
     elif not ancestor(source, target):
-        propose(pulls, "extensions", "transfer/extensions/" + source, source, "Перенос изменений l10n-ru")
+        propose_extension(pulls, source)
 
 
-def releases(pulls, pr, bot, recorded, retry=False):
+def workflow_changes(base, sha):
+    # В l10n-ru есть свои workflow. Проверяем только изменения со стороны релиза.
+    return bool(git("diff", "--name-only", "--no-renames", f"{base}...{sha}", "--", ".github/workflows/"))
+
+
+def releases(pulls, pr, bot, recorded, retry=False, *, plan=None, ref_token=None):
+    require(bool(ref_token) == bool(plan), "Не подтверждён токен создания ветки")
+    if plan:
+        require(not pr and os.environ.get("CATCH_UP_ONLY") != "true",
+                "План создания ветки устарел")
     if not pr and os.environ.get("CATCH_UP_ONLY") == "true":
         return
     deferred = deferred_releases()
     if retry and not deferred:
+        require(not plan, "Отложенный релиз больше не ожидается")
         return
     tags = official_tags()
     base = tip("l10n-ru")
@@ -338,6 +431,7 @@ def releases(pulls, pr, bot, recorded, retry=False):
     try:
         selected = next_release(published, tags, mirror, base, recorded, deferred)
     except AwaitMirror as waiting:
+        require(not plan, "Релиз отсутствует в зеркале при повторной сверке")
         tag, sha = waiting.args
         require(not pr and tag not in recorded, "Проверьте историю уже предложенного релиза")
         if tag not in deferred:
@@ -347,11 +441,15 @@ def releases(pulls, pr, bot, recorded, retry=False):
                 "ref": f"refs/heads/{DEFERRED}{tag}/{sha}", "sha": BASE_SHA})
         print(f"Ожидание синхронизации {tag} ({sha})")
         return
+    if plan:
+        require(selected and plan == f"transfer/release/{selected[0]}/{selected[1]}",
+                "Изменился план создания ветки")
     if not selected:
         require(not pr, "Открытый PR больше не соответствует стабильному релизу")
         return
     tag, sha = selected
     if retry and tag not in deferred:
+        require(not plan, "Изменился отложенный релиз")
         return
     ref = f"transfer/release/{tag}/{sha}"
     if not pr:
@@ -366,8 +464,10 @@ def releases(pulls, pr, bot, recorded, retry=False):
         require(live("l10n-ru") == base and live("upstream") == mirror,
                 "Рабочая ветка или зеркало изменились во время проверки")
         require(official_tags().get(tag) == sha, "Тег изменился до открытия PR")
+        changed = workflow_changes(base, sha)
+        require(not plan or (changed and plan == ref), "Не подтверждены изменения workflow")
         propose(pulls, "l10n-ru", ref, sha, f"Стабильный релиз {tag}",
-                deferred_tag=tag if tag in deferred else None)
+                deferred_tag=tag if tag in deferred else None, workflow_ref=changed, ref_token=ref_token)
     else:
         require(pr["head"]["ref"] == ref, "Изменился порядок релизов")
         merge(pr, bot, "l10n-ru", ref, sha, tag)
@@ -375,6 +475,10 @@ def releases(pulls, pr, bot, recorded, retry=False):
 
 def main():
     require(os.environ["GITHUB_REPOSITORY"] == FORK and os.environ["APP_SLUG"], "Неверная установка")
+    ref_token = os.environ.pop("WORKFLOW_REF_TOKEN", None)
+    plan = os.environ.get("WORKFLOW_REF")
+    require((ref_token is None and plan is None) or (ref_token and plan and RELEASE.fullmatch(plan)),
+            "Не подтверждён план создания ветки")
     bot = os.environ["APP_SLUG"] + "[bot]"
     retry = os.environ.get("SYNC_RETRY") == "true"
     pulls = api("pulls?state=all&per_page=100", pages=True)
@@ -382,9 +486,10 @@ def main():
     failed = False
     for target, operation in (
         ("extensions", lambda: extensions(pulls, pending.get("extensions"), bot)),
-        ("l10n-ru", lambda: releases(pulls, pending.get("l10n-ru"), bot, recorded, retry)),
+        ("l10n-ru", lambda: releases(pulls, pending.get("l10n-ru"), bot, recorded, retry,
+                                    plan=plan, ref_token=ref_token)),
     ):
-        if retry and target == "extensions":
+        if (retry or plan) and target == "extensions":
             continue
         try:
             operation()

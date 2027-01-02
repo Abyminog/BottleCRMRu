@@ -4,12 +4,13 @@ import re
 import subprocess
 import sys
 
-
 # Имена заданий и ссылки из проверенных workflow. У extensions нет отдельных ссылок.
 OWNED = {
     "l10n-ru": {
         ".github/workflows/sync-upstream.yml": {"sync-workflows": ["actions/create-github-app-token"]},
-        ".github/workflows/promote.yml": {"promote": ["actions/create-github-app-token"]},
+        ".github/workflows/promote.yml": {
+            "promote": ["actions/create-github-app-token", "actions/create-github-app-token"]
+        },
         ".github/workflows/verify-pr.yml": {
             "backend": ["actions/checkout", "astral-sh/setup-uv"],
             "frontend": ["actions/checkout", "actions/setup-node", "pnpm/action-setup"],
