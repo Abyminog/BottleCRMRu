@@ -102,6 +102,11 @@ class ApiService {
   RefreshTokenCallback? _refreshCallback;
   Future<bool>? _refreshInFlight;
 
+  /// Changes when the organization does and on sign-out, so an answer asked
+  /// for before can be told from one of the session on screen.
+  int get session => _session;
+  int _session = 0;
+
   /// Set the access token (called by AuthService)
   void setAccessToken(String? token) {
     _accessToken = token;
@@ -109,6 +114,7 @@ class ApiService {
 
   /// Set the organization ID (called by AuthService)
   void setOrganizationId(String? orgId) {
+    if (orgId != _organizationId) _session++;
     _organizationId = orgId;
   }
 
@@ -120,6 +126,7 @@ class ApiService {
 
   /// Clear authentication state
   void clearAuth() {
+    _session++;
     _accessToken = null;
     _organizationId = null;
   }
