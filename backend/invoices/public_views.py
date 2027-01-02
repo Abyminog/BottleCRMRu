@@ -6,6 +6,7 @@ These views do not require authentication and are accessed via public tokens.
 
 import logging
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
@@ -556,6 +557,8 @@ class PublicEstimateCodeView(APIView):
     @method_decorator(transaction.atomic)
     def post(self, request, token):
         """Send a code for accepting this estimate."""
+        if settings.CLOSED_ACCESS:
+            return _refusal("Email is disabled.", status.HTTP_403_FORBIDDEN)
         estimate, refused = _acceptable_estimate(token)
         if refused:
             return refused
