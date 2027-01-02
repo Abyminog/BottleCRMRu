@@ -546,6 +546,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/local/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["auth_local_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/logout/": {
         parameters: {
             query?: never;
@@ -652,6 +668,22 @@ export interface paths {
         put?: never;
         /** @description Handle Microsoft authorization code exchange with PKCE (web). */
         post: operations["auth_microsoft_callback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/mode/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["auth_mode_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6728,6 +6760,22 @@ export interface paths {
         patch: operations["user_partial_update"];
         trace?: never;
     };
+    "/api/user/{id}/password/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["user_password_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/user/{id}/status/": {
         parameters: {
             query?: never;
@@ -7038,6 +7086,9 @@ export interface components {
             /** @description Profile ids. Each must be an active member of the caller's org, or the request is refused with a 400. */
             lead_assigned_to?: string[];
         };
+        AccessMode: {
+            closed_access: boolean;
+        };
         AccessTokenListResponse: {
             error: boolean;
             tokens: components["schemas"]["PersonalAccessTokenList"][];
@@ -7055,6 +7106,7 @@ export interface components {
             phone: (string) | null;
             website: (string) | null;
             industry: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: int64 */
             number_of_employees: number | null;
             /** Format: decimal */
             annual_revenue: string | null;
@@ -7340,6 +7392,7 @@ export interface components {
             phone: (string) | null;
             website: (string) | null;
             industry: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: int64 */
             number_of_employees: number | null;
             /** Format: decimal */
             annual_revenue: string | null;
@@ -7381,6 +7434,7 @@ export interface components {
             phone?: (string) | null;
             website?: (string) | null;
             industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: int64 */
             number_of_employees?: number | null;
             /** Format: decimal */
             annual_revenue?: string | null;
@@ -8469,8 +8523,10 @@ export interface components {
              */
             readonly updated_at: string;
             name: string;
+            /** Format: int64 */
             order: number;
             color: string;
+            /** Format: int64 */
             limit: number | null;
             /** Format: uuid */
             readonly created_by: string | null;
@@ -8489,23 +8545,29 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             name: string;
+            /** Format: int64 */
             order: number;
             color: string;
+            /** Format: int64 */
             limit: number | null;
             readonly task_count: number;
         };
         /** @description Simplified column serializer for lists */
         BoardColumnListRequest: {
             name: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
+            /** Format: int64 */
             limit?: number | null;
         };
         /** @description Serializer for board columns */
         BoardColumnRequest: {
             name: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
+            /** Format: int64 */
             limit?: number | null;
         };
         /** @description Simplified board serializer for lists */
@@ -8612,6 +8674,7 @@ export interface components {
             readonly updated_at: string;
             title: string;
             description: string | null;
+            /** Format: int64 */
             order: number;
             priority: components["schemas"]["BoardTaskPriorityEnum"];
             /** Format: date-time */
@@ -8668,6 +8731,7 @@ export interface components {
             assigned_to_ids?: string[];
             title: string;
             description?: string | null;
+            /** Format: int64 */
             order?: number;
             priority?: components["schemas"]["BoardTaskPriorityEnum"];
             /** Format: date-time */
@@ -8914,16 +8978,19 @@ export interface components {
             org: components["schemas"]["Organization"];
             /** @description Per-org schema extension; values are validated against common.CustomFieldDefinition. */
             custom_fields: unknown;
+            /** Format: int64 */
             escalation_count: number;
             /** Format: date-time */
             last_escalation_fired_at: string | null;
             /**
              * First Response SLA (hours)
+             * Format: int64
              * @description Target hours for first response
              */
             sla_first_response_hours: number | null;
             /**
              * Resolution SLA (hours)
+             * Format: int64
              * @description Target hours for resolution
              */
             sla_resolution_hours: number | null;
@@ -9123,6 +9190,7 @@ export interface components {
             readonly is_sla_first_response_breached: boolean;
             /** @description Check if resolution SLA has been breached. */
             readonly is_sla_resolution_breached: boolean;
+            /** Format: int64 */
             escalation_count: number;
             /** Format: date-time */
             last_escalation_fired_at: string | null;
@@ -9328,6 +9396,7 @@ export interface components {
             readonly id: string;
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order: number;
             color: string;
             stage_type: components["schemas"]["CaseStageStageTypeEnum"];
@@ -9342,7 +9411,10 @@ export interface components {
              *     * `Duplicate` - Duplicate
              */
             maps_to_status: (components["schemas"]["CaseStatusEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** @description Maximum cases allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum cases allowed in this stage (null = unlimited)
+             */
             wip_limit: number | null;
             readonly case_count: number;
             /** Format: date-time */
@@ -9363,6 +9435,7 @@ export interface components {
         CaseStageRequest: {
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["CaseStageStageTypeEnum"];
@@ -9377,7 +9450,10 @@ export interface components {
              *     * `Duplicate` - Duplicate
              */
             maps_to_status?: (components["schemas"]["CaseStatusEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** @description Maximum cases allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum cases allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         /**
@@ -10496,6 +10572,7 @@ export interface components {
             formula: string;
             is_required: boolean;
             is_filterable: boolean;
+            /** Format: int64 */
             display_order: number;
             is_active: boolean;
             /** Format: date-time */
@@ -10538,6 +10615,7 @@ export interface components {
             formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
+            /** Format: int64 */
             display_order?: number;
             is_active?: boolean;
         };
@@ -10571,6 +10649,7 @@ export interface components {
             formula: string;
             is_required: boolean;
             is_filterable: boolean;
+            /** Format: int64 */
             display_order: number;
             is_active: boolean;
             /** Format: date-time */
@@ -11692,6 +11771,7 @@ export interface components {
             readonly subtotal: string;
             /** Format: decimal */
             readonly total: string;
+            /** Format: int64 */
             order: number;
         };
         /** @description Serializer for creating/updating Estimate Line Items */
@@ -11713,6 +11793,7 @@ export interface components {
              * Format: decimal
              */
             tax_rate?: string;
+            /** Format: int64 */
             order?: number;
         };
         /**
@@ -12397,14 +12478,23 @@ export interface components {
             paid_at: string | null;
             /** Reminders Enabled */
             reminder_enabled: boolean;
-            /** Remind Days Before Due */
+            /**
+             * Remind Days Before Due
+             * Format: int64
+             */
             reminder_days_before: number;
-            /** Remind Days After Due */
+            /**
+             * Remind Days After Due
+             * Format: int64
+             */
             reminder_days_after: number;
             reminder_frequency: components["schemas"]["ReminderFrequencyEnum"];
             /** Format: date-time */
             last_reminder_sent: string | null;
-            /** Reminders Sent */
+            /**
+             * Reminders Sent
+             * Format: int64
+             */
             reminder_count: number;
             public_token: string;
             public_link_enabled: boolean;
@@ -12498,9 +12588,15 @@ export interface components {
             payment_terms?: components["schemas"]["PaymentTermsEnum"];
             /** Reminders Enabled */
             reminder_enabled?: boolean;
-            /** Remind Days Before Due */
+            /**
+             * Remind Days Before Due
+             * Format: int64
+             */
             reminder_days_before?: number;
-            /** Remind Days After Due */
+            /**
+             * Remind Days After Due
+             * Format: int64
+             */
             reminder_days_after?: number;
             reminder_frequency?: components["schemas"]["ReminderFrequencyEnum"];
             public_link_enabled?: boolean;
@@ -12682,6 +12778,7 @@ export interface components {
             readonly subtotal: string;
             /** Format: decimal */
             readonly total: string;
+            /** Format: int64 */
             order: number;
             readonly formatted_unit_price: string;
             readonly formatted_total: string;
@@ -12705,6 +12802,7 @@ export interface components {
              * Format: decimal
              */
             tax_rate?: string;
+            /** Format: int64 */
             order?: number;
         };
         InvoiceLineItemSaved: {
@@ -12987,7 +13085,10 @@ export interface components {
              */
             opportunity_amount: string | null;
             currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Win Probability % */
+            /**
+             * Win Probability %
+             * Format: int64
+             */
             probability: number | null;
             /**
              * Expected Close Date
@@ -13132,7 +13233,10 @@ export interface components {
              * Format: decimal
              */
             opportunity_amount?: string | null;
-            /** Win Probability % */
+            /**
+             * Win Probability %
+             * Format: int64
+             */
             probability?: number | null;
             /**
              * Expected Close Date
@@ -13668,6 +13772,7 @@ export interface components {
             readonly id: string;
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order: number;
             color: string;
             stage_type: components["schemas"]["LeadStageStageTypeEnum"];
@@ -13686,7 +13791,10 @@ export interface components {
              * @description Default probability when lead enters this stage
              */
             win_probability: number;
-            /** @description Maximum leads allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum leads allowed in this stage (null = unlimited)
+             */
             wip_limit: number | null;
             readonly lead_count: number;
             /** Format: date-time */
@@ -13707,6 +13815,7 @@ export interface components {
         LeadStageRequest: {
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["LeadStageStageTypeEnum"];
@@ -13725,7 +13834,10 @@ export interface components {
              * @description Default probability when lead enters this stage
              */
             win_probability?: number;
-            /** @description Maximum leads allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum leads allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         /**
@@ -13765,6 +13877,14 @@ export interface components {
             id: string;
             /** Format: email */
             user__email: string;
+        };
+        LocalCredentialsRequest: {
+            login: string;
+            password: string;
+            new_password?: string;
+        };
+        LocalPasswordRequired: {
+            change_required: boolean;
         };
         LogoutRequestRequest: {
             /** @description Refresh token */
@@ -14072,7 +14192,10 @@ export interface components {
             /** Format: decimal */
             amount: string | null;
             amount_source: components["schemas"]["AmountSourceEnum"];
-            /** Probability (%) */
+            /**
+             * Probability (%)
+             * Format: int64
+             */
             probability: number | null;
             /**
              * Expected Close Date
@@ -14156,7 +14279,10 @@ export interface components {
             /** Format: decimal */
             amount?: string | null;
             currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Probability (%) */
+            /**
+             * Probability (%)
+             * Format: int64
+             */
             probability?: number | null;
             /** Format: date */
             closed_on: string;
@@ -14219,7 +14345,10 @@ export interface components {
             /** Format: decimal */
             readonly opportunity_amount: string | null;
             currency: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Probability (%) */
+            /**
+             * Probability (%)
+             * Format: int64
+             */
             probability: number | null;
             /**
              * Expected Close Date
@@ -14306,6 +14435,7 @@ export interface components {
             readonly subtotal: string;
             /** Format: decimal */
             readonly total: string;
+            /** Format: int64 */
             order: number;
             readonly formatted_unit_price: string;
             readonly formatted_total: string;
@@ -14337,6 +14467,7 @@ export interface components {
             discount_type?: components["schemas"]["DiscountTypeEnum"] | components["schemas"]["BlankEnum"];
             /** Format: decimal */
             discount_value?: string;
+            /** Format: int64 */
             order?: number;
         };
         OpportunityLineItemCreateResponse: {
@@ -14391,7 +14522,10 @@ export interface components {
             /** Format: decimal */
             amount: string | null;
             amount_source: components["schemas"]["AmountSourceEnum"];
-            /** Probability (%) */
+            /**
+             * Probability (%)
+             * Format: int64
+             */
             probability: number | null;
             /**
              * Expected Close Date
@@ -14803,6 +14937,9 @@ export interface components {
             description: string;
             version: number;
         };
+        PasswordResetResult: {
+            error: boolean;
+        };
         /**
          * @description The request body `common/views/settings_views.py` actually reads.
          *
@@ -14834,6 +14971,7 @@ export interface components {
             phone?: (string) | null;
             website?: (string) | null;
             industry?: (components["schemas"]["IndustryEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: int64 */
             number_of_employees?: number | null;
             /** Format: decimal */
             annual_revenue?: string | null;
@@ -14908,6 +15046,7 @@ export interface components {
             column?: string;
             title?: string;
             description?: string | null;
+            /** Format: int64 */
             order?: number;
             priority?: components["schemas"]["BoardTaskPriorityEnum"];
             /** Format: date-time */
@@ -14994,6 +15133,7 @@ export interface components {
         PatchedCaseStageRequest: {
             /** Stage Name */
             name?: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["CaseStageStageTypeEnum"];
@@ -15008,7 +15148,10 @@ export interface components {
              *     * `Duplicate` - Duplicate
              */
             maps_to_status?: (components["schemas"]["CaseStatusEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** @description Maximum cases allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum cases allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         PatchedContactCommentEditSwaggerRequest: {
@@ -15086,6 +15229,7 @@ export interface components {
             formula?: string;
             is_required?: boolean;
             is_filterable?: boolean;
+            /** Format: int64 */
             display_order?: number;
             is_active?: boolean;
         };
@@ -15325,9 +15469,15 @@ export interface components {
             payment_terms?: components["schemas"]["PaymentTermsEnum"];
             /** Reminders Enabled */
             reminder_enabled?: boolean;
-            /** Remind Days Before Due */
+            /**
+             * Remind Days Before Due
+             * Format: int64
+             */
             reminder_days_before?: number;
-            /** Remind Days After Due */
+            /**
+             * Remind Days After Due
+             * Format: int64
+             */
             reminder_days_after?: number;
             reminder_frequency?: components["schemas"]["ReminderFrequencyEnum"];
             public_link_enabled?: boolean;
@@ -15362,6 +15512,7 @@ export interface components {
              * Format: decimal
              */
             tax_rate?: string;
+            /** Format: int64 */
             order?: number;
         };
         /** @description Serializer for creating/updating Invoice Templates */
@@ -15439,7 +15590,10 @@ export interface components {
              * Format: decimal
              */
             opportunity_amount?: string | null;
-            /** Win Probability % */
+            /**
+             * Win Probability %
+             * Format: int64
+             */
             probability?: number | null;
             /**
              * Expected Close Date
@@ -15484,6 +15638,7 @@ export interface components {
         PatchedLeadStageRequest: {
             /** Stage Name */
             name?: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["LeadStageStageTypeEnum"];
@@ -15502,7 +15657,10 @@ export interface components {
              * @description Default probability when lead enters this stage
              */
             win_probability?: number;
-            /** @description Maximum leads allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum leads allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         /**
@@ -15544,7 +15702,10 @@ export interface components {
             /** Format: decimal */
             amount?: string | null;
             currency?: (components["schemas"]["CurrencyEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
-            /** Probability (%) */
+            /**
+             * Probability (%)
+             * Format: int64
+             */
             probability?: number | null;
             /** Format: date */
             closed_on?: string;
@@ -15583,6 +15744,7 @@ export interface components {
             discount_type?: components["schemas"]["DiscountTypeEnum"] | components["schemas"]["BlankEnum"];
             /** Format: decimal */
             discount_value?: string;
+            /** Format: int64 */
             order?: number;
         };
         /**
@@ -15792,7 +15954,10 @@ export interface components {
             /** Format: email */
             client_email?: string;
             frequency?: components["schemas"]["FrequencyEnum"];
-            /** Custom Days Interval */
+            /**
+             * Custom Days Interval
+             * Format: int64
+             */
             custom_days?: number | null;
             /** Format: date */
             start_date?: string;
@@ -15822,7 +15987,10 @@ export interface components {
         /** @description Per-org reopen policy. Only non-terminal statuses allowed for reopen_to_status. */
         PatchedReopenPolicyRequest: {
             is_enabled?: boolean;
-            /** @description Replies within this many days of closed_on reopen the case. */
+            /**
+             * Format: int64
+             * @description Replies within this many days of closed_on reopen the case.
+             */
             reopen_window_days?: number;
             /**
              * @description Status the case flips to on reopen (must be non-terminal).
@@ -15846,7 +16014,10 @@ export interface components {
         /** @description Per-org auto-routing rule. See docs/cases/tier1/auto-routing.md. */
         PatchedRoutingRuleRequest: {
             name?: string;
-            /** @description Lower runs first; ties broken by created_at. */
+            /**
+             * Format: int64
+             * @description Lower runs first; ties broken by created_at.
+             */
             priority_order?: number;
             is_active?: boolean;
             conditions?: {
@@ -15877,6 +16048,7 @@ export interface components {
             conditions?: unknown;
             actions?: unknown;
             is_active?: boolean;
+            /** Format: int64 */
             position?: number;
             stop_processing?: boolean;
             wait_hours?: number | null;
@@ -16035,12 +16207,16 @@ export interface components {
         PatchedTaskStageRequest: {
             /** Stage Name */
             name?: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["TaskStageStageTypeEnum"];
             /** @description When task enters this stage, also update Task.status */
             maps_to_status?: string | null;
-            /** @description Maximum tasks allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum tasks allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         /**
@@ -16083,6 +16259,8 @@ export interface components {
         /** @description It is swagger for creating or updating user */
         PatchedUserCreateSwaggerRequest: {
             email?: string;
+            login?: string;
+            password?: string;
             role?: components["schemas"]["ProfileRoleEnum"];
             phone?: string | null;
             alternate_phone?: string | null;
@@ -16122,6 +16300,7 @@ export interface components {
             /** Format: uuid */
             assign_to?: string | null;
             rotation_members?: string[];
+            /** Format: int64 */
             rotation_cap?: number | null;
             rotation_pass_on?: boolean;
             notify_profiles?: string[];
@@ -17138,7 +17317,10 @@ export interface components {
             /** Format: email */
             client_email: string;
             frequency: components["schemas"]["FrequencyEnum"];
-            /** Custom Days Interval */
+            /**
+             * Custom Days Interval
+             * Format: int64
+             */
             custom_days: number | null;
             /** Format: date */
             start_date: string;
@@ -17166,6 +17348,7 @@ export interface components {
             terms: string;
             /** @description Per-org schema extension; values are validated against common.CustomFieldDefinition. */
             custom_fields: unknown;
+            /** Format: int64 */
             invoices_generated: number;
             /**
              * Last Modified By
@@ -17189,7 +17372,10 @@ export interface components {
             /** Format: email */
             client_email?: string;
             frequency?: components["schemas"]["FrequencyEnum"];
-            /** Custom Days Interval */
+            /**
+             * Custom Days Interval
+             * Format: int64
+             */
             custom_days?: number | null;
             /** Format: date */
             start_date?: string;
@@ -17244,6 +17430,7 @@ export interface components {
              * Format: decimal
              */
             tax_rate: string;
+            /** Format: int64 */
             order: number;
         };
         /** @description Serializer for creating/updating Recurring Invoice Line Items */
@@ -17265,6 +17452,7 @@ export interface components {
              * Format: decimal
              */
             tax_rate?: string;
+            /** Format: int64 */
             order?: number;
         };
         /**
@@ -17287,7 +17475,10 @@ export interface components {
             readonly contact_name: string | null;
             client_name: string;
             frequency: components["schemas"]["FrequencyEnum"];
-            /** Custom Days Interval */
+            /**
+             * Custom Days Interval
+             * Format: int64
+             */
             custom_days: number | null;
             payment_terms: components["schemas"]["PaymentTermsEnum"];
             /** Format: date */
@@ -17301,6 +17492,7 @@ export interface components {
             /** Format: decimal */
             total_amount: string;
             currency: components["schemas"]["CurrencyEnum"];
+            /** Format: int64 */
             invoices_generated: number;
             /** Format: date-time */
             readonly created_at: string;
@@ -17364,7 +17556,10 @@ export interface components {
         /** @description Per-org reopen policy. Only non-terminal statuses allowed for reopen_to_status. */
         ReopenPolicy: {
             is_enabled: boolean;
-            /** @description Replies within this many days of closed_on reopen the case. */
+            /**
+             * Format: int64
+             * @description Replies within this many days of closed_on reopen the case.
+             */
             reopen_window_days: number;
             /**
              * @description Status the case flips to on reopen (must be non-terminal).
@@ -17382,7 +17577,10 @@ export interface components {
         /** @description `GET /api/cases/reopen-policy/`: the policy plus `_reopen_analytics`. */
         ReopenPolicyWithStats: {
             is_enabled: boolean;
-            /** @description Replies within this many days of closed_on reopen the case. */
+            /**
+             * Format: int64
+             * @description Replies within this many days of closed_on reopen the case.
+             */
             reopen_window_days: number;
             /**
              * @description Status the case flips to on reopen (must be non-terminal).
@@ -17546,7 +17744,10 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             name: string;
-            /** @description Lower runs first; ties broken by created_at. */
+            /**
+             * Format: int64
+             * @description Lower runs first; ties broken by created_at.
+             */
             priority_order: number;
             is_active: boolean;
             conditions: {
@@ -17582,7 +17783,10 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             name: string;
-            /** @description Lower runs first; ties broken by created_at. */
+            /**
+             * Format: int64
+             * @description Lower runs first; ties broken by created_at.
+             */
             priority_order: number;
             is_active: boolean;
             conditions: {
@@ -17615,7 +17819,10 @@ export interface components {
         /** @description Per-org auto-routing rule. See docs/cases/tier1/auto-routing.md. */
         RoutingRuleRequest: {
             name: string;
-            /** @description Lower runs first; ties broken by created_at. */
+            /**
+             * Format: int64
+             * @description Lower runs first; ties broken by created_at.
+             */
             priority_order?: number;
             is_active?: boolean;
             conditions?: {
@@ -17664,6 +17871,7 @@ export interface components {
             conditions: unknown;
             actions: unknown;
             is_active: boolean;
+            /** Format: int64 */
             position: number;
             stop_processing: boolean;
             wait_hours: number | null;
@@ -17698,6 +17906,7 @@ export interface components {
             conditions?: unknown;
             actions?: unknown;
             is_active?: boolean;
+            /** Format: int64 */
             position?: number;
             stop_processing?: boolean;
             wait_hours?: number | null;
@@ -17713,6 +17922,7 @@ export interface components {
             conditions: unknown;
             actions: unknown;
             is_active: boolean;
+            /** Format: int64 */
             position: number;
             stop_processing: boolean;
             wait_hours: number | null;
@@ -18749,12 +18959,16 @@ export interface components {
             readonly id: string;
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order: number;
             color: string;
             stage_type: components["schemas"]["TaskStageStageTypeEnum"];
             /** @description When task enters this stage, also update Task.status */
             maps_to_status: string | null;
-            /** @description Maximum tasks allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum tasks allowed in this stage (null = unlimited)
+             */
             wip_limit: number | null;
             readonly task_count: number;
             /** Format: date-time */
@@ -18775,12 +18989,16 @@ export interface components {
         TaskStageRequest: {
             /** Stage Name */
             name: string;
+            /** Format: int64 */
             order?: number;
             color?: string;
             stage_type?: components["schemas"]["TaskStageStageTypeEnum"];
             /** @description When task enters this stage, also update Task.status */
             maps_to_status?: string | null;
-            /** @description Maximum tasks allowed in this stage (null = unlimited) */
+            /**
+             * Format: int64
+             * @description Maximum tasks allowed in this stage (null = unlimited)
+             */
             wip_limit?: number | null;
         };
         /**
@@ -18855,6 +19073,9 @@ export interface components {
             name: string;
             description?: string;
             users?: string[];
+        };
+        TemporaryPasswordRequest: {
+            password: string;
         };
         /**
          * @description * `email` - Email
@@ -19114,7 +19335,9 @@ export interface components {
         };
         /** @description It is swagger for creating or updating user */
         UserCreateSwaggerRequest: {
-            email: string;
+            email?: string;
+            login?: string;
+            password?: string;
             role: components["schemas"]["ProfileRoleEnum"];
             phone?: string | null;
             alternate_phone?: string | null;
@@ -19312,6 +19535,7 @@ export interface components {
             /** Format: uuid */
             assign_to: string | null;
             rotation_members: string[];
+            /** Format: int64 */
             rotation_cap: number | null;
             rotation_pass_on: boolean;
             /** Format: uuid */
@@ -19354,6 +19578,7 @@ export interface components {
             /** Format: uuid */
             assign_to?: string | null;
             rotation_members?: string[];
+            /** Format: int64 */
             rotation_cap?: number | null;
             rotation_pass_on?: boolean;
             notify_profiles?: string[];
@@ -20665,6 +20890,39 @@ export interface operations {
             };
         };
     };
+    auth_local_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalCredentialsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LocalCredentialsRequest"];
+                "multipart/form-data": components["schemas"]["LocalCredentialsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MagicLinkVerifyCodeResponse"];
+                };
+            };
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalPasswordRequired"];
+                };
+            };
+        };
+    };
     auth_logout_create: {
         parameters: {
             query?: never;
@@ -20845,6 +21103,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MicrosoftOAuthUnavailable"];
+                };
+            };
+        };
+    };
+    auth_mode_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessMode"];
                 };
             };
         };
@@ -32680,6 +32957,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserPatchResponse"];
+                };
+            };
+        };
+    };
+    user_password_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemporaryPasswordRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TemporaryPasswordRequest"];
+                "multipart/form-data": components["schemas"]["TemporaryPasswordRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordResetResult"];
                 };
             };
         };

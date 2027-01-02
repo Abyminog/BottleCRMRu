@@ -53,6 +53,34 @@ afterEach(() => {
   setGoogleLoginDomain(undefined);
 });
 
+describe('closed access', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['', '?code=authcode&state=ms-state'])(
+    'keeps sign-in local on /login%s even when Microsoft is configured',
+    async (query) => {
+      vi.stubEnv('CLOSED_ACCESS', 'true');
+      vi.mocked(axios.get).mockResolvedValue({ data: { google: true, microsoft: true } });
+      const cookies = jar({
+        microsoft_oauth_state: 'ms-state',
+        microsoft_oauth_code_verifier: 'ms-verifier',
+        microsoft_oauth_nonce: 'ms-nonce'
+      });
+
+      expect(await loadLogin(`http://app.test/login${query}`, cookies)).toEqual({
+        closed: true,
+        google_url: null,
+        microsoft_url: null
+      });
+      expect(axios.get).not.toHaveBeenCalled();
+      expect(axios.post).not.toHaveBeenCalled();
+      expect(cookies.set).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe('the Microsoft button', () => {
   it('shows when the API has the client ID and secret', async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: { google: false, microsoft: true } });

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../config/api_config.dart';
+import '../../providers/access_mode.dart';
 import '../../core/theme/theme.dart';
 import '../../data/models/team_member.dart';
 import '../../providers/profile_provider.dart';
@@ -30,6 +32,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   @override
   Widget build(BuildContext context) {
     final teamAsync = ref.watch(teamProvider);
+    final closed = ref.watch(accessModeProvider(ApiConfig.baseUrl)).value;
     // Your own profile id, so your row can withhold the two controls the
     // server refuses on yourself: it answers 400 to a self role change, and
     // deactivating yourself from your own phone is a lockout with no undo.
@@ -47,9 +50,11 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       ),
       floatingActionButton: teamAsync.value?.forbidden == false
           ? FloatingActionButton.extended(
-              onPressed: _busy ? null : _showInviteSheet,
+              onPressed: _busy || closed == null
+                  ? null
+                  : () => _showInviteSheet(closed),
               icon: const Icon(LucideIcons.userPlus, size: 18),
-              label: const Text('Invite'),
+              label: Text(closed == true ? 'Add member' : 'Invite'),
             )
           : null,
       body: teamAsync.when(
@@ -198,7 +203,10 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     final isLastAdmin = data.lastAdmin?.userId == member.userId;
     final isYou = myProfileId != null && member.id == myProfileId;
     final subtitle = [
-      if (member.email.isNotEmpty && member.email != member.name) member.email,
+      if (ref.read(accessModeProvider(ApiConfig.baseUrl)).value == false &&
+          member.email.isNotEmpty &&
+          member.email != member.name)
+        member.email,
       if (member.hasNeverSignedIn) 'never signed in',
       if (member.activeTokenCount > 0)
         '${member.activeTokenCount} API '
@@ -266,6 +274,8 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   }
 
   void _showActions(TeamMember member, bool isLastAdmin, bool isYou) {
+    final closed =
+        ref.read(accessModeProvider(ApiConfig.baseUrl)).value == true;
     final withheld = isYou
         ? 'This is you. Your own role is not yours to change, and deactivating '
               'yourself would lock you out with no way back in. Ask another '
@@ -291,6 +301,15 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 style: AppTypography.h3,
               ),
             ),
+            if (closed && !isYou && member.isActive)
+              ListTile(
+                leading: const Icon(Icons.lock_reset),
+                title: const Text('Reset password'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _resetPassword(member);
+                },
+              ),
             if (withheld != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -369,7 +388,45 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     );
   }
 
-  void _showInviteSheet() {
+  Future<void> _resetPassword(TeamMember member) async {
+    String value = '';
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Reset password for ${member.name}'),
+        content: TextField(
+          obscureText: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: const InputDecoration(labelText: 'Temporary password'),
+          onChanged: (text) => value = text,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, value),
+            child: const Text('Reset and sign out all devices'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || password == null || password.isEmpty) return;
+    setState(() => _busy = true);
+    final result = await ref
+        .read(teamProvider.notifier)
+        .resetPassword(member.userId, password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _snack(
+      result.success ? 'Temporary password set.' : 'Password reset failed.',
+    );
+  }
+
+  void _showInviteSheet(bool closed) {
+    String temporary = '';
     final emailController = TextEditingController();
     String role = 'USER';
     showModalBottomSheet(
@@ -392,17 +449,32 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Invite someone', style: AppTypography.h3),
+                  Text(
+                    closed ? 'Add member' : 'Invite someone',
+                    style: AppTypography.h3,
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
+                    keyboardType: closed
+                        ? TextInputType.text
+                        : TextInputType.emailAddress,
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'them@company.com',
+                    decoration: InputDecoration(
+                      labelText: closed ? 'Login' : 'Email',
+                      hintText: closed ? null : 'them@company.com',
                     ),
                   ),
+                  if (closed)
+                    TextField(
+                      obscureText: true,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Temporary password',
+                      ),
+                      onChanged: (value) => temporary = value,
+                    ),
                   const SizedBox(height: 16),
                   Text('Role', style: AppTypography.labelSmall),
                   const SizedBox(height: 6),
@@ -425,9 +497,9 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                       onPressed: () {
                         final email = emailController.text.trim();
                         Navigator.pop(sheetContext);
-                        _invite(email, role);
+                        _invite(email, role, closed ? temporary : null);
                       },
-                      child: const Text('Send invite'),
+                      child: Text(closed ? 'Add member' : 'Send invite'),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -440,17 +512,30 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     ).whenComplete(emailController.dispose);
   }
 
-  Future<void> _invite(String email, String role) async {
-    if (email.isEmpty) {
-      _snack('Enter an email address.');
+  Future<void> _invite(String email, String role, String? temporary) async {
+    if (email.isEmpty || temporary == '') {
+      _snack(
+        temporary == null
+            ? 'Enter an email address.'
+            : 'Enter a login and temporary password.',
+      );
       return;
     }
     setState(() => _busy = true);
-    final response = await ref
-        .read(teamProvider.notifier)
-        .invite(email: email, role: role);
+    final team = ref.read(teamProvider.notifier);
+    final response = temporary == null
+        ? await team.invite(email: email, role: role)
+        : await team.addLocal(login: email, role: role, password: temporary);
     if (!mounted) return;
     setState(() => _busy = false);
+    if (temporary != null) {
+      _snack(
+        response.success
+            ? 'Member added.'
+            : 'Check login availability and password strength.',
+      );
+      return;
+    }
     // The server's own words on failure: it is the one that knows the address
     // is already in this org, or already an account somewhere else.
     _snack(

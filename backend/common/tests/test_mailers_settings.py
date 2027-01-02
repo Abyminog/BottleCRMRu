@@ -139,3 +139,27 @@ class TestSmtpOptions:
     def test_tls_accepts_true_in_any_casing(self, reloaded_settings, value):
         module = reloaded_settings(EMAIL_BACKEND=SMTP, EMAIL_USE_TLS=value)
         assert module.MAILERS["default"]["OPTIONS"]["use_tls"] is True
+
+
+@pytest.mark.parametrize("env_type", ["dev", "prod"])
+def test_closed_access_disables_smtp_and_hosted_mail(
+    monkeypatch, reloaded_settings, env_type
+):
+    import secrets
+    import sys
+    from types import ModuleType
+
+    hosted = ModuleType("crm.server_settings")
+    hosted.MAILERS = {"default": {"BACKEND": "django_ses.SESBackend"}}
+    monkeypatch.setitem(sys.modules, hosted.__name__, hosted)
+    module = reloaded_settings(
+        CLOSED_ACCESS="true",
+        ENV_TYPE=env_type,
+        EMAIL_BACKEND=SMTP,
+        DOMAIN_NAME="https://api.example.org",
+        FRONTEND_URL="https://app.example.org",
+        SECRET_KEY=secrets.token_urlsafe(48),
+    )
+    assert module.MAILERS == {
+        "default": {"BACKEND": "django.core.mail.backends.dummy.EmailBackend"}
+    }

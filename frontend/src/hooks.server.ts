@@ -10,6 +10,7 @@ import * as Sentry from '@sentry/sveltekit';
  * 4. Routes protected based on authentication and org membership
  */
 
+import { closedAccess } from '#lib/server/closed-access.js';
 import { redirect } from '@sveltejs/kit';
 import axios from 'axios';
 import * as env from '$app/env/public';
@@ -291,7 +292,18 @@ export const handle = sequence(
       }
     }
 
-    // Set user in locals from JWT payload (no API call needed!)
+    if (closedAccess() && jwtPayload) {
+      // A local password reset or deactivation revokes even an unexpired JWT.
+      try {
+        await axios.get(`${API_BASE_URL}/auth/me/`, {
+          headers: { Authorization: `Bearer ${accessToken}` }, timeout: 8000, maxRedirects: 0
+        });
+      } catch {
+        jwtPayload = null;
+        for (const key of ['jwt_access', 'jwt_refresh', 'org']) event.cookies.delete(key, { path: '/' });
+      }
+    }
+    // Set user in locals from the validated JWT payload.
     if (jwtPayload) {
       // Build user object from JWT claims
       event.locals.user = {
@@ -381,6 +393,10 @@ export const handle = sequence(
 
     // Route protection
     const pathname = event.url.pathname;
+    if (closedAccess() && (pathname.startsWith('/login/') && pathname !== '/login/' ||
+        pathname === '/org/new' || pathname.startsWith('/org/new/'))) {
+      redirect(303, '/login');
+    }
 
     // Define public routes (no auth required).
     //
