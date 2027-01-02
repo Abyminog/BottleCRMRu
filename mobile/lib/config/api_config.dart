@@ -59,6 +59,10 @@ class ApiConfig {
   /// Which optional sign-in providers the server has configured
   static String get authProviders => '$apiBaseUrl/auth/providers/';
 
+  static String get accessMode => '$apiBaseUrl/auth/mode/';
+  static String get localLogin => '$apiBaseUrl/auth/local/';
+  static String resetPassword(String userId) => '${orgUser(userId)}password/';
+
   /// Request a passwordless sign-in code (OTP) by email
   static String get magicLinkRequest => '$apiBaseUrl/auth/magic-link/request/';
 

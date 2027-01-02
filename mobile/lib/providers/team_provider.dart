@@ -87,6 +87,26 @@ class TeamNotifier extends AsyncNotifier<TeamListData> {
     await loadState(_fetch);
   }
 
+  Future<ApiResponse<Map<String, dynamic>>> addLocal({
+    required String login,
+    required String role,
+    required String password,
+  }) async {
+    final response = await _apiService.post(ApiConfig.orgUsers, {
+      'login': login,
+      'password': password,
+      'role': role,
+    });
+    if (response.success) await refresh();
+    return response;
+  }
+
+  Future<ApiResponse<Map<String, dynamic>>> resetPassword(
+    String userId,
+    String password,
+  ) =>
+      _apiService.post(ApiConfig.resetPassword(userId), {'password': password});
+
   /// Invite someone by email. The server picks up from here: it gates this to
   /// admins, refuses a duplicate inside the org, and reuses an account that
   /// already exists in another one.

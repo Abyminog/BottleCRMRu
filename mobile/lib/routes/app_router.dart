@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../data/models/deal.dart' show Deal;
+import '../config/api_config.dart';
+import '../providers/access_mode.dart';
 import '../providers/auth_provider.dart';
 import '../providers/duplicates_provider.dart';
 import '../widgets/common/module_gate.dart';
@@ -167,11 +169,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final authState = ref.read(authProvider);
       final isAuthenticated = authState.isAuthenticated;
       final needsOrgSelection = authState.needsOrgSelection;
       final currentPath = state.matchedLocation;
+      final emptyPicker = isAuthenticated &&
+          currentPath == AppRoutes.orgSelection &&
+          authState.organizations?.isEmpty == true;
+
+      // A deep link must not expose a disabled sign-in or registration form.
+      if (emptyPicker ||
+          currentPath == AppRoutes.magicLinkEmail ||
+          currentPath == AppRoutes.magicLinkCode ||
+          currentPath == AppRoutes.orgCreate ||
+          currentPath == AppRoutes.accountDeactivated) {
+        final mode = accessModeProvider(ApiConfig.baseUrl);
+        final closed = await ref
+            .read(mode.future)
+            .catchError((Object _) => true);
+        // A closed server cannot resolve an empty picker by creating an org.
+        // Stay here so the user can sign out without a redirect loop.
+        if (emptyPicker) return closed ? null : AppRoutes.orgCreate;
+        if (closed) {
+          if (!isAuthenticated) return AppRoutes.login;
+          return needsOrgSelection ? AppRoutes.orgSelection : AppRoutes.dashboard;
+        }
+      }
 
       // Allow public routes
       if (_publicRoutes.contains(currentPath)) {
@@ -185,11 +209,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       // Handle org selection routes
       if (_authOnlyRoutes.contains(currentPath)) {
-        // With nothing to pick from, the picker is only a step in the way.
-        final noOrgs = authState.organizations?.isEmpty ?? false;
-        return noOrgs && currentPath == AppRoutes.orgSelection
-            ? AppRoutes.orgCreate
-            : null;
+        return null;
       }
 
       // Redirect to org selection if needed
